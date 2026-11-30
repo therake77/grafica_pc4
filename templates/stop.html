@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
+    <title>{{ stop.name }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "{{ url_for('static', filename='libs/three/three.module.min.js') }}",
+          "three/addons/": "{{ url_for('static', filename='libs/three/addons/') }}",
+          "mindar-image-three": "{{ url_for('static', filename='libs/mindar/mindar-image-three.prod.js') }}"
+        }
+      }
+    </script>
+    <script type="application/json" id="stop-config">
+      {{ {"stop": stop, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
+    </script>
+    <script type="module" src="{{ url_for('static', filename='js/ar-stop.js') }}"></script>
+  </head>
+  <body>
+    <div id="ar-container"></div>
+
+    <header id="stop-title">{{ stop.name }}</header>
+
+    <div id="start-overlay" class="overlay">
+      <h1>{{ stop.name }}</h1>
+      <p>Apunta la cámara al póster de esta parada.</p>
+      <button id="start-button" type="button">Comenzar</button>
+    </div>
+
+    <div id="error-box" class="overlay" hidden>
+      <p id="error-message"></p>
+      <button type="button" onclick="location.reload()">Reintentar</button>
+    </div>
+  </body>
+</html>

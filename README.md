@@ -1,2 +1,110 @@
-# WebXR-demo2
- WebXR demo2
+# WebXR-demo2 — AR faculty guide
+
+A web app for an AR tour. Each stop is a **poster on a wall**. Its QR code opens `/stop/<id>`, and while the
+camera sees the poster, a 3D guide appears next to it.
+
+Built with [MindAR](https://github.com/hiukim/mind-ar-js) 1.2.5 (image tracking) and three.js 0.160.1. Both
+are self-hosted in `static/libs/`. Flask serves the pages.
+
+> three.js must stay **≤ r161**: MindAR 1.2.5 imports `sRGBEncoding`, which was removed in r162.
+
+## Run locally
+
+```sh
+uv sync
+uv run python main.py          # http://127.0.0.1:5000
+```
+
+- `/`: list of stops
+- `/stop/<id>`: the AR page for one stop (this is the URL the poster's QR code points to)
+- `/stop/<id>?mock`: **desktop testing**. It feeds the stop's target image to MindAR instead of the camera.
+
+### Testing on a phone
+
+Browsers only allow camera access over **HTTPS** (`localhost` is the one exception). To test on a phone,
+put the dev server behind a tunnel, e.g. `cloudflared tunnel --url http://localhost:5000` or `ngrok http 5000`.
+Then open the HTTPS URL it prints and point the camera at the target image, shown on a monitor or printed.
+
+## Project layout
+
+```
+main.py                 Flask routes + validation of stops.json at startup
+stops.json              every stop's configuration
+templates/stop.html     AR page (import map, start screen, config injected as JSON)
+templates/index.html    list of stops
+static/js/ar-stop.js    MindAR setup, model loading, animation, target found/lost events
+static/js/placement.js  poster coordinate system (meters) + model fitting
+static/js/loader.js     glTF loader (with meshopt decoder support)
+static/js/camera-mock.js  ?mock helper
+static/libs/            MindAR + three.js (only the files used)
+static/stops/<id>/      target.png (artwork) + target.mind (compiled target)
+static/models/<name>/   guide models
+```
+
+## Adding a stop
+
+1. **Design the poster.** Put feature-rich artwork on top and a strip below it with the QR code and title.
+   Only the **artwork area** is the target: crop it out and keep the QR strip outside it.
+2. **Compile the target.** Run the artwork crop through the MindAR image target compiler and save
+   `static/stops/<id>/target.png` and `target.mind`. The `.mind` must be compiled from the same image you print.
+3. **Add an entry to `stops.json`:**
+
+   ```json
+   {
+     "id": "library",
+     "name": "Biblioteca",
+     "target": "stops/library/target.mind",
+     "targetImage": "stops/library/target.png",
+     "targetIndex": 0,
+     "mount": "wall",
+     "posterWidthM": 0.21,
+     "model": {
+       "src": "models/guide/guide.glb",
+       "heightM": 0.3,
+       "position": [0, -0.15, 0.05],
+       "rotationYDeg": 0,
+       "animation": "idle"
+     }
+   }
+   ```
+
+4. **Make the QR code.** It should point to `https://<your-domain>/stop/library`.
+
+The server checks `stops.json` when it starts and refuses to run if a key is missing, an id is used twice,
+or a file doesn't exist.
+
+## Placement (wall mount)
+
+All placement values are in **meters**, measured from the **center of the poster artwork**:
+
+- `+X`: to the right of the poster
+- `+Y`: up the wall
+- `+Z`: out of the wall, towards the viewer
+
+`posterWidthM` is the **printed width of the artwork area**. It turns MindAR's "poster width" units into meters,
+so if it's wrong, the model comes out the wrong size. The model is scaled to `heightM`, and its feet are placed
+at `position`. Example: to stand a 1.6 m guide on the floor in front of a poster whose center is 1.4 m high,
+use `"heightM": 1.6, "position": [0.4, -1.4, 0.3]`. Keep offsets small, though: jitter grows with distance
+from the poster.
+
+`animation` is the exact clip name inside the glTF. If no clip has that name, the console lists the names that exist.
+
+## Tracking settings (`stops.json` → `tracking`)
+
+| Option | MindAR default | Effect |
+|---|---|---|
+| `filterMinCF` | 0.001 | Lower = less jitter while the poster is still |
+| `filterBeta` | 1000 | Lower = less jitter when moving, but more lag |
+| `warmupTolerance` | 5 | Frames the poster must be seen before "found" (prevents false detections) |
+| `missTolerance` | 5 | Frames the poster can be missing before "lost" |
+
+## Models
+
+Keep each model at ≤ 5 MB, ≤ 50k triangles, with one or two 1024 px textures. To optimize one:
+
+```sh
+npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 1024
+```
+
+The placeholder stop uses MindAR's sample "card" image and a raccoon model left over from the original
+demo. Replace both once real posters exist.

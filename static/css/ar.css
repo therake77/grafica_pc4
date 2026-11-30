@@ -1,0 +1,72 @@
+:root {
+  --bg: #111;
+  --fg: #fff;
+  --accent: #2e9e5b;
+  --overlay: rgba(0, 0, 0, 0.75);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* AR page: full-screen camera, no scrolling */
+body:not(.page) { position: relative; overflow: hidden; }
+
+/* z-index creates a stacking context: MindAR puts the camera <video> at z-index -2,
+   which would otherwise paint underneath the body background (black screen). */
+#ar-container { position: absolute; inset: 0; z-index: 0; }
+
+#stop-title {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 5;
+  padding: 10px 16px;
+  text-align: center;
+  font-weight: 600;
+  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+  pointer-events: none;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  background: var(--overlay);
+}
+.overlay[hidden] { display: none; }
+
+.overlay button {
+  font: inherit;
+  font-size: 1.1rem;
+  padding: 12px 32px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+/* Stop list page */
+.page main { max-width: 600px; margin: 0 auto; padding: 24px 16px; }
+.stop-list { padding: 0; list-style: none; }
+.stop-list a {
+  display: block;
+  margin: 8px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #222;
+  color: var(--fg);
+  text-decoration: none;
+}
