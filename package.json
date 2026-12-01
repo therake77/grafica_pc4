@@ -1,0 +1,8 @@
+{
+  "name": "webxr-demo2",
+  "private": true,
+  "description": "Shim for Node-first build pipelines (Amplify). The real build is Python: build.py renders the Flask pages into dist/.",
+  "scripts": {
+    "build": "python3 -m pip install --user -r requirements.txt && python3 build.py"
+  }
+}
