@@ -1,0 +1,18 @@
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - python3 -m pip install --user -r requirements.txt
+    build:
+      commands:
+        - python3 build.py
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  customHeaders:
+    - pattern: '/static/**'
+      headers:
+        - key: Cache-Control
+          value: 'public, max-age=3600'

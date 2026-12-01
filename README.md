@@ -106,5 +106,5 @@ Keep each model at ≤ 5 MB, ≤ 50k triangles, with one or two 1024 px textures
 npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-compress webp --texture-size 1024
 ```
 
-The placeholder stop uses MindAR's sample "card" image and a raccoon model left over from the original
-demo. Replace both once real posters exist.
+The `acecom` stop uses the ACECOM logo as its target. `static/models/placeholder-raccoon/` is a leftover
+from the original demo and is no longer used by any stop.

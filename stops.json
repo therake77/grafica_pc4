@@ -7,19 +7,18 @@
   },
   "stops": [
     {
-      "id": "placeholder",
-      "name": "Placeholder stop (MindAR sample card)",
-      "target": "stops/placeholder/target.mind",
-      "targetImage": "stops/placeholder/target.png",
+      "id": "acecom",
+      "name": "ACECOM",
+      "target": "stops/acecom/target.mind",
+      "targetImage": "stops/acecom/target.png",
       "targetIndex": 0,
       "mount": "wall",
       "posterWidthM": 0.21,
       "model": {
-        "src": "models/placeholder-raccoon/scene.gltf",
+        "src": "models/cute-red/cute-red.glb",
         "heightM": 0.2,
         "position": [0, -0.12, 0.05],
-        "rotationYDeg": 0,
-        "animation": "rig|raccoon_drum|raccoon_drum"
+        "rotationYDeg": 0
       }
     }
   ]
