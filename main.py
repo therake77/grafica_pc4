@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 from flask import Flask, abort, render_template
@@ -50,7 +51,9 @@ def load_config(path: Path) -> dict:
 CONFIG = load_config(BASE_DIR / "stops.json")
 STOPS = {stop["id"]: stop for stop in CONFIG["stops"]}
 
-app = Flask(__name__)
+# build.py sets a content-hashed path (/static/<hash>) so each deploy gets fresh URLs
+# and phones never mix a new stops.json with cached old JavaScript.
+app = Flask(__name__, static_url_path=os.environ.get("STATIC_URL_PATH", "/static"))
 
 
 @app.route("/")
