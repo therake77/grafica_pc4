@@ -6,3 +6,4 @@ node_modules/
 
 # static build output (Amplify)
 dist/
+.buildenv/
