@@ -40,7 +40,13 @@ export function fitModel(model, heightM) {
   return holder;
 }
 
-/* Places the stop's model relative to its poster according to stop.mount. */
+/*
+ * Places the stop's model relative to its poster according to stop.mount.
+ *
+ * If stop.posterBottomHeightM (floor -> bottom edge of the artwork) is set, model.position's
+ * y is measured from the FLOOR (0 = standing on it). Otherwise it is measured from the poster
+ * center, as before. x and z are always from the poster center.
+ */
 export function mountModel(anchor, stop, model) {
   if (stop.mount !== 'wall') {
     throw new Error(`Montaje "${stop.mount}" aún no implementado`);
@@ -48,8 +54,29 @@ export function mountModel(anchor, stop, model) {
   const root = createWallRoot(anchor, stop.posterWidthM);
   const holder = fitModel(model, stop.model.heightM);
   const [x = 0, y = 0, z = 0] = stop.model.position ?? [];
-  holder.position.set(x, y, z);
+  let floorY = 0;
+  if (stop.posterBottomHeightM != null) {
+    const posterHeightM = stop.posterWidthM * stop.posterAspect;
+    floorY = -(stop.posterBottomHeightM + posterHeightM / 2);
+  }
+  holder.position.set(x, floorY + y, z);
   holder.rotation.y = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
   root.add(holder);
   return { root, holder };
+}
+
+/*
+ * Turns the holder around its vertical axis (up the wall) so the model faces the camera.
+ * offsetRad corrects models whose front isn't +Z. smoothing in (0, 1]: 1 = snap, lower = calmer.
+ */
+const _cam = new THREE.Vector3();
+export function faceCamera(holder, camera, offsetRad = 0, smoothing = 0.2) {
+  if (!holder.parent) return;
+  holder.parent.updateWorldMatrix(true, false); // anchor matrix may have changed this frame
+  camera.getWorldPosition(_cam);
+  holder.parent.worldToLocal(_cam);
+  const target = Math.atan2(_cam.x - holder.position.x, _cam.z - holder.position.z) + offsetRad;
+  // Shortest way around, so it never spins 350° instead of -10°.
+  const delta = Math.atan2(Math.sin(target - holder.rotation.y), Math.cos(target - holder.rotation.y));
+  holder.rotation.y += delta * smoothing;
 }

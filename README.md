@@ -87,6 +87,15 @@ at `position`. Example: to stand a 1.6 m guide on the floor in front of a poster
 use `"heightM": 1.6, "position": [0.4, -1.4, 0.3]`. Keep offsets small, though: jitter grows with distance
 from the poster.
 
+**Standing on the floor:** set `posterBottomHeightM` on the stop (floor → bottom edge of the artwork, in meters).
+Then `position`'s Y is measured from the floor instead of the poster center, so `[0, 0, 0.05]` means "on the floor,
+5 cm out from the wall". The artwork's height comes from `targetImage`'s aspect ratio, so only `posterWidthM` and
+`posterBottomHeightM` need measuring. The further the feet are from the poster, the more tracking jitter shows;
+hang posters low and print them large.
+
+**Facing the viewer:** `"faceCamera": true` in `model` turns the model around the vertical axis to face the phone.
+`rotationYDeg` then acts as a correction for models whose front isn't +Z.
+
 `animation` is the exact clip name inside the glTF. If no clip has that name, the console lists the names that exist.
 
 ## Tracking settings (`stops.json` → `tracking`)

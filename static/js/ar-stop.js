@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
 import { loadGLTF } from './loader.js';
-import { mountModel } from './placement.js';
+import { faceCamera, mountModel } from './placement.js';
 import { mockWithImage } from './camera-mock.js';
 
 const { stop, tracking, staticBase } = JSON.parse(
@@ -48,7 +48,10 @@ async function start() {
 
   const gltf = await modelPromise;
   const anchor = mindarThree.addAnchor(stop.targetIndex ?? 0);
-  mountModel(anchor, stop, gltf.scene);
+  const { holder } = mountModel(anchor, stop, gltf.scene);
+  const facing = stop.model.faceCamera === true;
+  const facingOffset = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
+  let snapFacing = true; // turn instantly when the poster is (re)found, smoothly after that
 
   let mixer = null;
   if (stop.model.animation) {
@@ -64,6 +67,7 @@ async function start() {
 
   // Hooks for later: appear effects, guide audio, subtitles.
   anchor.onTargetFound = () => {
+    snapFacing = true;
     console.info('[ar] target found', stop.id);
     document.dispatchEvent(new CustomEvent('ar:target-found', { detail: stop }));
   };
@@ -76,6 +80,10 @@ async function start() {
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     mixer?.update(clock.getDelta());
+    if (facing && anchor.visible) {
+      faceCamera(holder, camera, facingOffset, snapFacing ? 1 : 0.2);
+      snapFacing = false;
+    }
     renderer.render(scene, camera);
   });
 }

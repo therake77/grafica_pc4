@@ -10,6 +10,15 @@ REQUIRED_STOP_KEYS = {"id", "name", "target", "targetImage", "mount", "posterWid
 REQUIRED_MODEL_KEYS = {"src", "heightM"}
 
 
+def png_size(path: Path) -> tuple[int, int]:
+    """(width, height) from a PNG's IHDR chunk; targetImage must be the PNG the .mind was compiled from."""
+    with path.open("rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"{path.name} is not a PNG")
+    return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
 def load_config(path: Path) -> dict:
     """Load stops.json and fail fast on mistakes, so a bad stop never reaches a phone."""
     config = json.loads(path.read_text(encoding="utf-8"))
@@ -29,6 +38,11 @@ def load_config(path: Path) -> dict:
         for rel in (stop["target"], stop["targetImage"], stop["model"]["src"]):
             if not (STATIC_DIR / rel).is_file():
                 raise ValueError(f"stop {sid!r}: file not found: static/{rel}")
+        bottom = stop.get("posterBottomHeightM")
+        if bottom is not None and not (isinstance(bottom, (int, float)) and bottom >= 0):
+            raise ValueError(f"stop {sid!r}: posterBottomHeightM must be a number >= 0")
+        width, height = png_size(STATIC_DIR / stop["targetImage"])
+        stop["posterAspect"] = height / width  # artwork height / width, used for floor placement
         seen.add(sid)
     return config
 

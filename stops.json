@@ -14,11 +14,13 @@
       "targetIndex": 0,
       "mount": "wall",
       "posterWidthM": 0.21,
+      "posterBottomHeightM": 1.0,
       "model": {
         "src": "models/cute-red/cute-red.glb",
-        "heightM": 0.2,
-        "position": [0, -0.12, 0.05],
-        "rotationYDeg": 0
+        "heightM": 1.6,
+        "position": [0, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true
       }
     }
   ]
