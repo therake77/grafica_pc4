@@ -58,6 +58,128 @@ body:not(.page) { position: relative; overflow: hidden; }
   cursor: pointer;
 }
 
+.mock-controls[hidden],
+.mock-instructions[hidden],
+.mock-hint[hidden] {
+  display: none;
+}
+
+.mock-controls {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mock-controls button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 12px;
+  background: rgba(17, 17, 17, 0.85);
+  color: var(--fg);
+  cursor: pointer;
+}
+
+.mock-controls button:hover {
+  background: rgba(38, 38, 38, 0.95);
+}
+
+.mock-controls button:focus-visible,
+.overlay button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.mock-controls button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+.mock-controls button[aria-pressed="true"] .rotate-slash {
+  display: none;
+}
+
+.mock-controls button[aria-pressed="false"] {
+  border-color: rgba(255, 190, 92, 0.7);
+  opacity: 0.85;
+}
+
+.mock-controls svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.mock-scale-value {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(17, 17, 17, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-instructions {
+  max-width: 440px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  text-align: left;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.mock-instructions h2 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.mock-instructions ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.mock-instructions li + li {
+  margin-top: 6px;
+}
+
+.mock-instructions kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-family: inherit;
+  font-size: 0.85em;
+}
+
+.mock-hint {
+  position: fixed;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(17, 17, 17, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.78rem;
+  text-align: center;
+  pointer-events: none;
+}
+
 /* Stop list page */
 .page main { max-width: 600px; margin: 0 auto; padding: 24px 16px; }
 .stop-list { padding: 0; list-style: none; }
