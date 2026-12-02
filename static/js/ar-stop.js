@@ -21,10 +21,10 @@ const showError = (err) => {
 };
 
 // Dev mode: /stop/<id>?mock feeds the target image instead of the camera (desktop testing).
-// ?mock=0.4 makes the poster fill 40% of the frame, like standing back from it.
+// Default 0.15: the poster fills 15% of the frame, so the full guide fits. ?mock=1 restores full frame.
 const mockParam = new URLSearchParams(location.search).get('mock');
 if (mockParam !== null) {
-  const scale = Math.min(Math.max(parseFloat(mockParam) || 1, 0.1), 1);
+  const scale = Math.min(Math.max(parseFloat(mockParam) || 0.15, 0.1), 1);
   mockWithImage(asset(stop.targetImage), scale);
 }
 
