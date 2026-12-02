@@ -46,7 +46,12 @@
       <span id="mock-scale-value" class="mock-scale-value" aria-live="polite">1.00×</span>
     </div>
 
-    <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse o flechas: rotar · R o botón: pausar rotación con mouse</p>
+    <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse o flechas: rotar · R: pausar rotación · S: saludar · Espacio: saltar</p>
+
+    <div id="action-controls" class="action-controls" role="toolbar" aria-label="Acciones del personaje" hidden>
+      <button id="action-greet" type="button">Saludar</button>
+      <button id="action-jump" type="button">Saltar</button>
+    </div>
 
     <div id="start-overlay" class="overlay">
       <h1>{{ stop.name }}</h1>
@@ -57,9 +62,11 @@
           <li><strong>Zoom:</strong> rueda del mouse o botones <strong>+</strong> / <strong>−</strong> en la esquina derecha.</li>
           <li><strong>Rotar modelo:</strong> mueve el mouse o usa las flechas (<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>).</li>
           <li><strong>Pausar rotación con mouse:</strong> pulsa el botón de rotación o la tecla <kbd>R</kbd> (las flechas y el zoom siguen activos).</li>
+          <li><strong>Acciones:</strong> <kbd>S</kbd> saludar · <kbd>Espacio</kbd> saltar (o los botones de abajo).</li>
         </ul>
       </div>
       <button id="start-button" type="button">Comenzar</button>
+      <p class="voice-credit">Voz: VOICEVOX:四国めたん</p>
     </div>
 
     <div id="error-box" class="overlay" hidden>
