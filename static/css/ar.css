@@ -185,7 +185,7 @@ body:not(.page) { position: relative; overflow: hidden; }
 .action-controls {
   position: fixed;
   left: 50%;
-  bottom: calc(56px + env(safe-area-inset-bottom));
+  bottom: calc(72px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 15;
   display: flex;
