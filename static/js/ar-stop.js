@@ -10,9 +10,17 @@ const { stop, tracking, staticBase } = JSON.parse(
 const asset = (rel) => staticBase + rel;
 
 const startOverlay = document.getElementById('start-overlay');
+const startDescription = document.getElementById('start-description');
 const startButton = document.getElementById('start-button');
 const errorBox = document.getElementById('error-box');
 const errorMessage = document.getElementById('error-message');
+const mockControls = document.getElementById('mock-controls');
+const mockInstructions = document.getElementById('mock-instructions');
+const mockHint = document.getElementById('mock-hint');
+const mockZoomInBtn = document.getElementById('mock-zoom-in');
+const mockZoomOutBtn = document.getElementById('mock-zoom-out');
+const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
+const mockScaleValue = document.getElementById('mock-scale-value');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -20,12 +28,110 @@ const showError = (err) => {
   errorBox.hidden = false;
 };
 
-// Dev mode: /stop/<id>?mock feeds the target image instead of the camera (desktop testing).
-// Default 0.15: the poster fills 15% of the frame, so the full guide fits. ?mock=1 restores full frame.
-const mockParam = new URLSearchParams(location.search).get('mock');
-if (mockParam !== null) {
-  const scale = Math.min(Math.max(parseFloat(mockParam) || 0.15, 0.1), 1);
-  mockWithImage(asset(stop.targetImage), scale);
+const MIN_MOCK_SCALE = 0.1;
+const MAX_MOCK_SCALE = 2.0;
+const PITCH_LIMIT = 0.7;
+
+const clampScale = (value) => Math.min(MAX_MOCK_SCALE, Math.max(MIN_MOCK_SCALE, Number(value.toFixed(2))));
+const clampPitch = (value) => Math.min(PITCH_LIMIT, Math.max(-PITCH_LIMIT, value));
+const formatMockParam = (value) => (Number.isInteger(value) ? value.toFixed(1) : String(Number(value.toFixed(2))));
+
+const syncMockUrl = (scale) => {
+  const url = new URL(location.href);
+  url.searchParams.set('mock', formatMockParam(scale));
+  history.replaceState(null, '', url);
+};
+
+const searchParams = new URLSearchParams(location.search);
+const mockParam = searchParams.get('mock');
+const isMock = mockParam !== null;
+
+let mockScale = 1.0;
+let mockController = null;
+let userYaw = 0;
+let userPitch = 0;
+let mouseRotationEnabled = true;
+let lastPointer = null;
+
+if (isMock) {
+  const parsed = parseFloat(mockParam);
+  mockScale = clampScale(Number.isFinite(parsed) && parsed > 0 ? parsed : 1.0);
+  syncMockUrl(mockScale);
+  mockController = mockWithImage(asset(stop.targetImage), mockScale);
+  startDescription.textContent = 'Vista de prueba en escritorio sobre póster simulado.';
+  mockInstructions.hidden = false;
+  mockScaleValue.textContent = `${mockScale.toFixed(2)}×`;
+
+  const applyScale = (nextScale) => {
+    mockScale = clampScale(nextScale);
+    mockController.setScale(mockScale);
+    mockScaleValue.textContent = `${mockScale.toFixed(2)}×`;
+    syncMockUrl(mockScale);
+  };
+
+  const setMouseRotation = (enabled) => {
+    mouseRotationEnabled = enabled;
+    lastPointer = null;
+    mockRotateToggleBtn.setAttribute('aria-pressed', String(enabled));
+    mockRotateToggleBtn.setAttribute(
+      'aria-label',
+      enabled ? 'Desactivar rotación con mouse (R)' : 'Activar rotación con mouse (R)',
+    );
+  };
+
+  mockZoomInBtn.addEventListener('click', () => applyScale(mockScale + 0.1));
+  mockZoomOutBtn.addEventListener('click', () => applyScale(mockScale - 0.1));
+  mockRotateToggleBtn.addEventListener('click', () => setMouseRotation(!mouseRotationEnabled));
+
+  window.addEventListener(
+    'wheel',
+    (event) => {
+      if (!startOverlay.hidden || event.deltaY === 0) return;
+      event.preventDefault();
+      applyScale(mockScale + (event.deltaY < 0 ? 0.08 : -0.08));
+    },
+    { passive: false },
+  );
+
+  window.addEventListener('mousemove', (event) => {
+    if (!startOverlay.hidden || !mouseRotationEnabled) {
+      lastPointer = null;
+      return;
+    }
+    if (lastPointer) {
+      userYaw += (event.clientX - lastPointer.x) * 0.008;
+      userPitch = clampPitch(userPitch + (event.clientY - lastPointer.y) * 0.006);
+    }
+    lastPointer = { x: event.clientX, y: event.clientY };
+  });
+
+  window.addEventListener('blur', () => {
+    lastPointer = null;
+  });
+  document.addEventListener('mouseleave', () => {
+    lastPointer = null;
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (!startOverlay.hidden) return;
+    if (event.key === 'r' || event.key === 'R') {
+      setMouseRotation(!mouseRotationEnabled);
+      return;
+    }
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      userYaw -= 0.12;
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      userYaw += 0.12;
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      userPitch = clampPitch(userPitch - 0.1);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      userPitch = clampPitch(userPitch + 0.1);
+    }
+  });
 }
 
 // Start downloading the model right away, while the user reads the start screen.
@@ -49,6 +155,12 @@ async function start() {
   const gltf = await modelPromise;
   const anchor = mindarThree.addAnchor(stop.targetIndex ?? 0);
   const { holder } = mountModel(anchor, stop, gltf.scene);
+  const pitchPivot = new THREE.Group();
+  const halfHeight = stop.model.heightM / 2;
+  pitchPivot.position.y = halfHeight;
+  gltf.scene.position.y -= halfHeight;
+  pitchPivot.add(gltf.scene);
+  holder.add(pitchPivot);
   const facing = stop.model.faceCamera === true;
   const facingOffset = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
   let snapFacing = true; // turn instantly when the poster is (re)found, smoothly after that
@@ -81,8 +193,13 @@ async function start() {
   renderer.setAnimationLoop(() => {
     mixer?.update(clock.getDelta());
     if (facing && anchor.visible) {
-      faceCamera(holder, camera, facingOffset, snapFacing ? 1 : 0.2);
+      faceCamera(holder, camera, facingOffset + userYaw, snapFacing ? 1 : 0.2);
       snapFacing = false;
+    } else if (isMock) {
+      holder.rotation.y = facingOffset + userYaw;
+    }
+    if (isMock) {
+      pitchPivot.rotation.x = userPitch;
     }
     renderer.render(scene, camera);
   });
@@ -91,5 +208,9 @@ async function start() {
 // The camera must be started from a user tap (iOS), which also unlocks audio for later.
 startButton.addEventListener('click', () => {
   startOverlay.hidden = true;
+  if (isMock) {
+    mockControls.hidden = false;
+    mockHint.hidden = false;
+  }
   start().catch(showError);
 }, { once: true });
