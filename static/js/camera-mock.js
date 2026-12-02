@@ -23,25 +23,51 @@ export const mockWithVideo = (path) => {
   };
 }
 
-// scale = fraction of the fake camera frame the image fills (1 = whole frame, 0.4 = "standing back").
-export const mockWithImage = (path, scale = 1) => {
+export const mockWithImage = (path, initialScale = 1) => {
+  let scale = initialScale;
+  let canvas = null;
+  let context = null;
+  let image = null;
+
+  const draw = () => {
+    if (!canvas || !context || !image) return;
+    const drawW = canvas.width * scale;
+    const drawH = canvas.height * scale;
+    context.fillStyle = '#777';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(
+      image,
+      (canvas.width - drawW) / 2,
+      (canvas.height - drawH) / 2,
+      drawW,
+      drawH,
+    );
+  };
+
   navigator.mediaDevices.getUserMedia = () => {
     return new Promise((resolve, reject) => {
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext('2d');
+      canvas = document.createElement("canvas");
+      context = canvas.getContext('2d');
 
-      const image = new Image();
+      image = new Image();
       image.onload = () => {
-	canvas.width = Math.round(image.width / scale);
-	canvas.height = Math.round(image.height / scale);
-	context.fillStyle = '#777';
-	context.fillRect(0, 0, canvas.width, canvas.height);
-	context.drawImage(image, (canvas.width - image.width) / 2, (canvas.height - image.height) / 2);
-	const stream = canvas.captureStream();
-	resolve(stream);
-      }
+        const maxSide = 1280;
+        const ratio = Math.min(1, maxSide / Math.max(image.width, image.height));
+        canvas.width = Math.round(image.width * ratio);
+        canvas.height = Math.round(image.height * ratio);
+        draw();
+        resolve(canvas.captureStream(30));
+      };
       image.onerror = () => reject(new Error(`mock image not found: ${path}`));
       image.src = path;
     });
   };
-}
+
+  return {
+    getScale: () => scale,
+    setScale: (nextScale) => {
+      scale = nextScale;
+      draw();
+    },
+  };
+};
