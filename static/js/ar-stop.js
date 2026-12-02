@@ -3,11 +3,16 @@ import { MindARThree } from 'mindar-image-three';
 import { loadGLTF } from './loader.js';
 import { faceCamera, mountModel } from './placement.js';
 import { mockWithImage } from './camera-mock.js';
+import { createActor } from './actions.js';
 
 const { stop, tracking, staticBase } = JSON.parse(
   document.getElementById('stop-config').textContent,
 );
 const asset = (rel) => staticBase + rel;
+const voices = {
+  greet: new Audio(asset('audio/waifu/greet.mp3')),
+  jump: new Audio(asset('audio/waifu/jump.mp3')),
+};
 
 const startOverlay = document.getElementById('start-overlay');
 const startDescription = document.getElementById('start-description');
@@ -21,6 +26,9 @@ const mockZoomInBtn = document.getElementById('mock-zoom-in');
 const mockZoomOutBtn = document.getElementById('mock-zoom-out');
 const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
 const mockScaleValue = document.getElementById('mock-scale-value');
+const actionControls = document.getElementById('action-controls');
+const actionGreetBtn = document.getElementById('action-greet');
+const actionJumpBtn = document.getElementById('action-jump');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -160,7 +168,23 @@ async function start() {
   pitchPivot.position.y = halfHeight;
   gltf.scene.position.y -= halfHeight;
   pitchPivot.add(gltf.scene);
-  holder.add(pitchPivot);
+  const motion = new THREE.Group();
+  motion.add(pitchPivot);
+  holder.add(motion);
+  const actor = createActor(voices);
+  const act = (name) => anchor.visible && actor.play(name);
+  actionGreetBtn.addEventListener('click', () => act('greet'));
+  actionJumpBtn.addEventListener('click', () => act('jump'));
+  if (isMock) {
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 's' || event.key === 'S') {
+        act('greet');
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        act('jump');
+      }
+    });
+  }
   const facing = stop.model.faceCamera === true;
   const facingOffset = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
   let snapFacing = true; // turn instantly when the poster is (re)found, smoothly after that
@@ -191,16 +215,19 @@ async function start() {
   await mindarThree.start();
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
-    mixer?.update(clock.getDelta());
+    const dt = clock.getDelta();
+    mixer?.update(dt);
+    const p = actor.update(dt, clock.elapsedTime, stop.model.heightM);
+    const side = 1 / Math.sqrt(p.squash);
+    motion.position.y = p.y;
+    motion.scale.set(side, p.squash, side);
     if (facing && anchor.visible) {
       faceCamera(holder, camera, facingOffset + userYaw, snapFacing ? 1 : 0.2);
       snapFacing = false;
     } else if (isMock) {
       holder.rotation.y = facingOffset + userYaw;
     }
-    if (isMock) {
-      pitchPivot.rotation.x = userPitch;
-    }
+    pitchPivot.rotation.set((isMock ? userPitch : 0) + p.bow, 0, p.sway);
     renderer.render(scene, camera);
   });
 }
@@ -208,6 +235,7 @@ async function start() {
 // The camera must be started from a user tap (iOS), which also unlocks audio for later.
 startButton.addEventListener('click', () => {
   startOverlay.hidden = true;
+  actionControls.hidden = false;
   if (isMock) {
     mockControls.hidden = false;
     mockHint.hidden = false;
