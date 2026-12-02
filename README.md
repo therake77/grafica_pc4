@@ -117,3 +117,7 @@ npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-com
 
 The `acecom` stop uses the ACECOM logo as its target. `static/models/placeholder-raccoon/` is a leftover
 from the original demo and is no longer used by any stop.
+
+## Credits
+
+Character voice clips generated with `VOICEVOX:四国めたん` (see [waifu-actions.md](.docs/frontend/waifu-actions.md)).
