@@ -33,16 +33,17 @@ export function computeLevels(lumas) {
       break;
     }
   }
-  const lo = p1 / 255;
+  const loRaw = p1 / 255;
   const hi = p99 / 255;
+  const mean = sum / (n * 255);
+  const clipped = clippedCount / n;
+  if (hi >= 0.65) {
+    return { lo: 0, gain: 1, mean, clipped };
+  }
+  const lo = Math.min(loRaw, hi * 0.5);
   const span = Math.max(hi - lo, 1 / 255);
   const gain = Math.min(MAX_GAIN, Math.max(1, 1 / span));
-  return {
-    lo,
-    gain,
-    mean: sum / (n * 255),
-    clipped: clippedCount / n,
-  };
+  return { lo, gain, mean, clipped };
 }
 
 function compileShader(gl, type, src) {
@@ -102,8 +103,9 @@ float blur3x3(vec2 uv) {
 }
 void main() {
   float y = luma(v_uv);
-  float b = blur3x3(v_uv);
-  y = mix(y, b, smoothstep(2.0, 4.0, u_gain));
+  if (u_gain > 2.0) {
+    y = mix(y, blur3x3(v_uv), smoothstep(2.0, 4.0, u_gain));
+  }
   float v = clamp((y - u_lo) * u_gain, 0.0, 1.0);
   o = vec4(v, v, v, 1.0);
 }`;
@@ -137,8 +139,9 @@ float blur3x3(vec2 uv) {
 }
 void main() {
   float y = luma(v_uv);
-  float b = blur3x3(v_uv);
-  y = mix(y, b, smoothstep(2.0, 4.0, u_gain));
+  if (u_gain > 2.0) {
+    y = mix(y, blur3x3(v_uv), smoothstep(2.0, 4.0, u_gain));
+  }
   float v = clamp((y - u_lo) * u_gain, 0.0, 1.0);
   gl_FragColor = vec4(v, v, v, 1.0);
 }`;
@@ -219,7 +222,7 @@ export function createFrameFilter(width, height) {
     process(input) {
       if (frame % SAMPLE_INTERVAL === 0) updateStats(input);
       frame += 1;
-      if (!gl) return input;
+      if (!gl || (last.gain <= 1.01 && last.lo <= 0.005)) return input;
       gl.useProgram(prog);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
