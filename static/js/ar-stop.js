@@ -3,7 +3,7 @@ import { MindARThree } from 'mindar-image-three';
 import { loadGLTF } from './loader.js';
 import { faceCamera, mountModel } from './placement.js';
 import { mockWithImage } from './camera-mock.js';
-import { createFrameFilter } from './frame-filter.js';
+import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
 import { createActor } from './actions.js';
 import {
@@ -322,10 +322,27 @@ async function start() {
 
   await mindarThree.start();
   const video = mindarThree.video;
-  const filter = createFrameFilter(video.videoWidth, video.videoHeight);
-  const loader = mindarThree.controller.inputLoader;
+  const controller = mindarThree.controller;
+  const filter = createFrameFilter(video.videoWidth, video.videoHeight, {
+    dualPass: !isMock,
+    cropRatio: 0.5,
+    unsharp: 0.7,
+    gamma: 1.12,
+    contrast: 1.15,
+  });
+  const loader = controller.inputLoader;
   const load = loader.loadInput.bind(loader);
-  loader.loadInput = (input) => load(filter.process(input));
+  loader.loadInput = (input) => {
+    const isTracking = controller.trackingStates?.some((s) => s.isTracking) ?? false;
+    if (isTracking && filter.lastPassCropped()) {
+      for (const st of controller.trackingStates) {
+        if (st.isTracking && st.currentModelViewTransform) {
+          st.currentModelViewTransform = remapCropTransform(st.currentModelViewTransform, filter.cropRatio);
+        }
+      }
+    }
+    return load(filter.process(input, { isTracking }));
+  };
 
   const track = video.srcObject?.getVideoTracks?.()[0];
   const cam = !isMock && track ? cameraControls(track) : null;
@@ -347,7 +364,6 @@ async function start() {
   let loopSettlePromise = null;
   let settleWaiters = [];
 
-  const controller = mindarThree.controller;
   const origOnUpdate = controller.onUpdate;
   controller.onUpdate = (data) => {
     origOnUpdate?.(data);
