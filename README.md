@@ -18,6 +18,7 @@ uv run python main.py          # http://127.0.0.1:5000
 - `/`: list of stops
 - `/stop/<id>`: the AR page for one stop (this is the URL the poster's QR code points to)
 - `/stop/<id>?mock`: **desktop testing**. It feeds the stop's target image to MindAR instead of the camera.
+- `/stop/<id>?debug`: shows the live camera→poster distance, where tracking was found and lost, and the distance needed to see the whole guide. Use it on a phone to measure a poster's real detection range.
 
 ### Testing on a phone
 
@@ -96,6 +97,8 @@ Then `position`'s Y is measured from the floor instead of the poster center, so 
 5 cm out from the wall". The artwork's height comes from `targetImage`'s aspect ratio, so only `posterWidthM` and
 `posterBottomHeightM` need measuring. The further the feet are from the poster, the more tracking jitter shows;
 hang posters low and print them large.
+
+**Framing:** with `posterBottomHeightM` set, the page works out how far back the visitor must stand to see the guide from feet to head while aiming at the poster (portrait, ~66° vertical FOV), and the scan hint tells them that distance. Larger posters are detected from further away; a lower poster centre shortens the distance needed.
 
 **Facing the viewer:** `"faceCamera": true` in `model` turns the model around the vertical axis to face the phone.
 `rotationYDeg` then acts as a correction for models whose front isn't +Z.
