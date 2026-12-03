@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Compile MindAR Region Targets</title>
+  </head>
+  <body>
+    <h1 id="status">Compiling...</h1>
+    <div id="links"></div>
+    <script type="module">
+      import { Compiler } from '/static/libs/mindar/mindar-image.prod.js';
+
+      const REGIONS = [
+        [0, 0, 1, 1],
+        [0, 0, 0.6, 1],
+        [0.4, 0, 0.6, 1],
+        [0, 0, 1, 0.6],
+        [0, 0.4, 1, 0.6],
+      ];
+
+      function loadImage(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+
+      function canvasToImage(canvas) {
+        return loadImage(canvas.toDataURL('image/png'));
+      }
+
+      function bytesToBase64(bytes) {
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      async function run() {
+        const params = new URLSearchParams(location.search);
+        const srcUrl = params.get('src') || '/static/stops/acecom/target.png';
+        const srcImg = await loadImage(srcUrl);
+
+        const flatCanvas = document.createElement('canvas');
+        flatCanvas.width = srcImg.naturalWidth;
+        flatCanvas.height = srcImg.naturalHeight;
+        const fctx = flatCanvas.getContext('2d');
+        fctx.fillStyle = '#ffffff';
+        fctx.fillRect(0, 0, flatCanvas.width, flatCanvas.height);
+        fctx.drawImage(srcImg, 0, 0);
+
+        const flatDataUrl = flatCanvas.toDataURL('image/png');
+        const flatPngBase64 = flatDataUrl.split(',')[1];
+
+        const regionImages = [];
+        for (const [rx, ry, rw, rh] of REGIONS) {
+          const c = document.createElement('canvas');
+          const sx = Math.round(rx * flatCanvas.width);
+          const sy = Math.round(ry * flatCanvas.height);
+          const sw = Math.round(rw * flatCanvas.width);
+          const sh = Math.round(rh * flatCanvas.height);
+          c.width = sw;
+          c.height = sh;
+          c.getContext('2d').drawImage(flatCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
+          regionImages.push(await canvasToImage(c));
+        }
+
+        const compiler = new Compiler();
+        await compiler.compileImageTargets(regionImages, (progress) => {
+          document.getElementById('status').textContent = `Compiling... ${Math.round(progress)}%`;
+        });
+        const exported = await compiler.exportData();
+        const bytes = new Uint8Array(exported);
+        const mindBase64 = bytesToBase64(bytes);
+
+        const links = document.getElementById('links');
+        const pngA = document.createElement('a');
+        pngA.href = flatDataUrl;
+        pngA.download = 'target.png';
+        pngA.textContent = 'Download target.png';
+        const mindA = document.createElement('a');
+        mindA.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+        mindA.download = 'target.mind';
+        mindA.textContent = 'Download target.mind';
+        links.append(pngA, ' | ', mindA);
+
+        document.getElementById('status').textContent = `Done (${REGIONS.length} targets, ${bytes.length} bytes)`;
+        window.COMPILED = {
+          targets: REGIONS.length,
+          mindBytes: bytes.length,
+          mindBase64,
+          pngBase64: flatPngBase64,
+          done: true,
+        };
+      }
+
+      run().catch((err) => {
+        console.error(err);
+        document.getElementById('status').textContent = `Error: ${err.message}`;
+        window.COMPILED = { error: String(err), done: true };
+      });
+    </script>
+  </body>
+</html>

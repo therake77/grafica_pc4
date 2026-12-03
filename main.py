@@ -42,6 +42,20 @@ def load_config(path: Path) -> dict:
         bottom = stop.get("posterBottomHeightM")
         if bottom is not None and not (isinstance(bottom, (int, float)) and bottom >= 0):
             raise ValueError(f"stop {sid!r}: posterBottomHeightM must be a number >= 0")
+        regions = stop.get("targetRegions")
+        if regions is not None:
+            if not isinstance(regions, list) or not regions:
+                raise ValueError(f"stop {sid!r}: targetRegions must be a non-empty list")
+            for idx, region in enumerate(regions):
+                if (
+                    not isinstance(region, list)
+                    or len(region) != 4
+                    or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in region)
+                ):
+                    raise ValueError(f"stop {sid!r}: targetRegions[{idx}] must be [x, y, w, h]")
+                x, y, w, h = region
+                if not (0 <= x <= 1 and 0 <= y <= 1 and w > 0 and h > 0 and x + w <= 1 and y + h <= 1):
+                    raise ValueError(f"stop {sid!r}: targetRegions[{idx}] out of [0, 1] bounds")
         width, height = png_size(STATIC_DIR / stop["targetImage"])
         stop["posterAspect"] = height / width  # artwork height / width, used for floor placement
         seen.add(sid)
