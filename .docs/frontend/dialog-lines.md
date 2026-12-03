@@ -61,11 +61,11 @@ minúscula o terminan en coma continúan la frase anterior: generarlas con ese t
 
 3. `static/stops/aedici/audio/dialog-03.mp3`
 
-   Organizamos charlas, cursos, la bienvenida de cachimbos, visitas guiadas a laboratorios
+   Organizamos charlas, cursos, la bienvenida de cachimbos, visitas guiadas a laboratorios ¡y vamos a colegios y ferias para despertar vocaciones científicas!
 
 4. `static/stops/aedici/audio/dialog-04.mp3`
 
-   ¡y vamos a colegios y ferias para despertar vocaciones científicas! ¡Aquí mezclamos curiosidad y buena onda!
+   ¡Aquí mezclamos curiosidad y buena onda!
 
 5. `static/stops/aedici/audio/dialog-05.mp3`
 

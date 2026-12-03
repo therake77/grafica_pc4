@@ -55,8 +55,8 @@
       "dialog": [
         { "text": "¡Hola, hola! Bienvenido a AEDICI, la Agrupación Estudiantil de Divulgación Científica Isaac Asimov." },
         { "text": "Somos un grupo dinámico de la Facultad de Ciencias dedicado a difundir la ciencia y la carrera de Química." },
-        { "text": "Organizamos charlas, cursos, la bienvenida de cachimbos, visitas guiadas a laboratorios" },
-        { "text": "¡y vamos a colegios y ferias para despertar vocaciones científicas! ¡Aquí mezclamos curiosidad y buena onda!" },
+        { "text": "Organizamos charlas, cursos, la bienvenida de cachimbos, visitas guiadas a laboratorios ¡y vamos a colegios y ferias para despertar vocaciones científicas!" },
+        { "text": "¡Aquí mezclamos curiosidad y buena onda!" },
         { "text": "¿Te gustaría formar parte de esta fórmula? ¡Genial! Abrimos convocatoria cada ciclo o gestión, así que estate muy atento." },
         { "text": "Participar es súper activo: puedes sumarte organizando talleres, haciendo demostraciones de experimentos o exponiendo algún tema de ciencia o química que te apasione." },
         { "text": "¡AEDICI te recibe con los brazos abiertos! ¡Nos vemos en el lab!", "gesture": "jump" }
