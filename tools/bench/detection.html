@@ -159,6 +159,23 @@
         let matchCalls = 0;
         const tbody = document.getElementById('rows');
 
+        const matchWithTimeout = (featurePoints) => new Promise((resolve) => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              resolve({ modelViewTransform: null });
+            }
+          }, 1000);
+          controller._workerMatch(featurePoints, targetIndexes).then((res) => {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              resolve(res);
+            }
+          });
+        });
+
         for (const spec of CASES) {
           const filter = createFrameFilter ? createFrameFilter(W, H) : null;
           let hits = 0;
@@ -190,7 +207,7 @@
                 const { featurePoints } = controller.cropDetector.detectMoving(inputT);
                 featSum += featurePoints.length;
                 const m0 = performance.now();
-                const res = await controller._workerMatch(featurePoints, targetIndexes);
+                const res = await matchWithTimeout(featurePoints);
                 const mdt = performance.now() - m0;
                 caseMatchMs += mdt;
                 totalMatchMs += mdt;
@@ -206,7 +223,7 @@
               const { featurePoints } = controller.cropDetector.detect(inputT);
               featSum += featurePoints.length;
               const m0 = performance.now();
-              const res = await controller._workerMatch(featurePoints, targetIndexes);
+              const res = await matchWithTimeout(featurePoints);
               const mdt = performance.now() - m0;
               caseMatchMs += mdt;
               totalMatchMs += mdt;
@@ -219,7 +236,7 @@
                 for (let c = 0; c < 9 && !matched; c++) {
                   const mv = controller.cropDetector.detectMoving(inputT);
                   const m1 = performance.now();
-                  const r2 = await controller._workerMatch(mv.featurePoints, targetIndexes);
+                  const r2 = await matchWithTimeout(mv.featurePoints);
                   const mdt2 = performance.now() - m1;
                   caseMatchMs += mdt2;
                   totalMatchMs += mdt2;
