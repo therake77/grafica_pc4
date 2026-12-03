@@ -3,7 +3,7 @@
 
 **Audio 1: Saludo y presentación (~28 seg)**
 
-> "¡Hola, hola! ✨ Bienvenido al **Grupo Estudiantil de Matemática**, ¡el **GEM**! Somos estudiantes apasionados por los números que buscamos sacar la mate de las aulas y compartirla con todos. Nos encanta investigar y explorar nuevas ramas mediante **Seminarios de Divulgación**, talleres, minicursos ¡y nuestra **Jornada Universitaria de Matemática**, donde destacadas investigadoras comparten sus experiencias en la ciencia! Si te da curiosidad este mundo, ¡este es tu lugar!"
+> "¡Hola, hola! Bienvenido al **Grupo Estudiantil de Matemática**, ¡el **GEM**! Somos estudiantes apasionados por los números que buscamos sacar la mate de las aulas y compartirla con todos. Nos encanta investigar y explorar nuevas ramas mediante **Seminarios de Divulgación**, talleres, minicursos, donde destacadas investigadoras comparten sus experiencias en la ciencia! Si te da curiosidad este mundo, ¡este es tu lugar!"
 
 **Audio 2: Cómo participar (~26 seg)**
 

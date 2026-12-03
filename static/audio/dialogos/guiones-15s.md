@@ -2,7 +2,7 @@
 
 **Audio 1: Saludo y presentación (~15 seg)**
 
-> "¡Hola, hola! ✨ Bienvenido al **GEM**, el Grupo Estudiantil de Matemática. Sacamos los números de las aulas mediante seminarios, minicursos ¡y nuestra **Jornada Universitaria de Matemática**! Si te da curiosidad investigar este mundo, ¡este es tu lugar!"
+> "¡Hola, hola! Bienvenido al **GEM**, el Grupo Estudiantil de Matemática. Sacamos los números de las aulas mediante seminarios, minicursos .Si te da curiosidad investigar este mundo, ¡este es tu lugar!"
 
 **Audio 2: Cómo participar (~14 seg)**
 
