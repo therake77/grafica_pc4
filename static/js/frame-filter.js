@@ -46,6 +46,35 @@ export function computeLevels(lumas) {
   return { lo, gain, mean, clipped };
 }
 
+export function normalizeFilterOptions(opts = {}) {
+  const clamp = (v, lo, hi, fallback) =>
+    Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+  return {
+    dualPass: Boolean(opts.dualPass),
+    cropRatio: clamp(opts.cropRatio, 0.25, 0.9, 0.5),
+    unsharp: clamp(opts.unsharp, 0, 2.5, 0),
+    gamma: clamp(opts.gamma, 0.4, 2.5, 1),
+    contrast: clamp(opts.contrast, 0.5, 2.5, 1),
+    outWidth: Number.isFinite(opts.outWidth) && opts.outWidth > 0 ? Math.round(opts.outWidth) : null,
+    outHeight: Number.isFinite(opts.outHeight) && opts.outHeight > 0 ? Math.round(opts.outHeight) : null,
+  };
+}
+
+export function computeUvRect(dualPass, passIndex, isTracking = false, cropRatio = 0.5) {
+  if (!dualPass || isTracking || passIndex % 2 === 0) {
+    return { ox: 0, oy: 0, sx: 1, sy: 1, cropped: false };
+  }
+  const offset = (1 - cropRatio) * 0.5;
+  return { ox: offset, oy: offset, sx: cropRatio, sy: cropRatio, cropped: true };
+}
+
+export function remapCropTransform(modelViewTransform, cropRatio = 0.5) {
+  if (!modelViewTransform || !Number.isFinite(cropRatio) || cropRatio <= 0) return null;
+  const next = modelViewTransform.map((row) => row.slice());
+  next[2][3] = next[2][3] / cropRatio;
+  return next;
+}
+
 function compileShader(gl, type, src) {
   const shader = gl.createShader(type);
   gl.shaderSource(shader, src);
@@ -75,9 +104,11 @@ function createProgram(gl, vsSrc, fsSrc) {
 
 const VS2 = `#version 300 es
 in vec2 a_pos;
+uniform vec4 u_uvRect;
 out vec2 v_uv;
 void main() {
-  v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  vec2 b = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  v_uv = u_uvRect.xy + b * u_uvRect.zw;
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }`;
 
@@ -87,34 +118,49 @@ uniform sampler2D u_frame;
 uniform vec2 u_texel;
 uniform float u_lo;
 uniform float u_gain;
+uniform float u_sharp;
+uniform float u_gamma;
+uniform float u_contrast;
 in vec2 v_uv;
 out vec4 o;
 float luma(vec2 uv) {
   return dot(texture(u_frame, uv).rgb, vec3(0.299, 0.587, 0.114));
 }
-float blur3x3(vec2 uv) {
-  float s = 0.0;
-  for (int dy = -1; dy <= 1; dy++) {
-    for (int dx = -1; dx <= 1; dx++) {
-      s += luma(uv + vec2(float(dx), float(dy)) * u_texel);
-    }
-  }
-  return s / 9.0;
+float gauss3x3(vec2 uv) {
+  vec2 t = u_texel;
+  float c = luma(uv) * 4.0;
+  float e = (luma(uv + vec2(t.x, 0.0)) + luma(uv - vec2(t.x, 0.0)) + luma(uv + vec2(0.0, t.y)) + luma(uv - vec2(0.0, t.y))) * 2.0;
+  float d = luma(uv + t) + luma(uv - t) + luma(uv + vec2(t.x, -t.y)) + luma(uv + vec2(-t.x, t.y));
+  return (c + e + d) * 0.0625;
 }
 void main() {
   float y = luma(v_uv);
-  if (u_gain > 2.0) {
-    y = mix(y, blur3x3(v_uv), smoothstep(2.0, 4.0, u_gain));
+  if (u_gain > 2.0 || u_sharp > 0.001) {
+    float b = gauss3x3(v_uv);
+    if (u_gain > 2.0) {
+      y = mix(y, b, smoothstep(2.0, 4.0, u_gain));
+    } else {
+      float s = u_sharp * (1.0 - smoothstep(1.5, 2.0, u_gain));
+      y = clamp(y + s * (y - b), 0.0, 1.0);
+    }
   }
   float v = clamp((y - u_lo) * u_gain, 0.0, 1.0);
+  if (abs(u_gamma - 1.0) > 0.001) {
+    v = pow(max(v, 0.0), u_gamma);
+  }
+  if (abs(u_contrast - 1.0) > 0.001) {
+    v = clamp((v - 0.5) * u_contrast + 0.5, 0.0, 1.0);
+  }
   o = vec4(v, v, v, 1.0);
 }`;
 
 const VS1 = `
 attribute vec2 a_pos;
+uniform vec4 u_uvRect;
 varying vec2 v_uv;
 void main() {
-  v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  vec2 b = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  v_uv = u_uvRect.xy + b * u_uvRect.zw;
   gl_Position = vec4(a_pos, 0.0, 1.0);
 }`;
 
@@ -124,32 +170,54 @@ uniform sampler2D u_frame;
 uniform vec2 u_texel;
 uniform float u_lo;
 uniform float u_gain;
+uniform float u_sharp;
+uniform float u_gamma;
+uniform float u_contrast;
 varying vec2 v_uv;
 float luma(vec2 uv) {
   return dot(texture2D(u_frame, uv).rgb, vec3(0.299, 0.587, 0.114));
 }
-float blur3x3(vec2 uv) {
-  float s = 0.0;
-  for (int dy = -1; dy <= 1; dy++) {
-    for (int dx = -1; dx <= 1; dx++) {
-      s += luma(uv + vec2(float(dx), float(dy)) * u_texel);
-    }
-  }
-  return s / 9.0;
+float gauss3x3(vec2 uv) {
+  vec2 t = u_texel;
+  float c = luma(uv) * 4.0;
+  float e = (luma(uv + vec2(t.x, 0.0)) + luma(uv - vec2(t.x, 0.0)) + luma(uv + vec2(0.0, t.y)) + luma(uv - vec2(0.0, t.y))) * 2.0;
+  float d = luma(uv + t) + luma(uv - t) + luma(uv + vec2(t.x, -t.y)) + luma(uv + vec2(-t.x, t.y));
+  return (c + e + d) * 0.0625;
 }
 void main() {
   float y = luma(v_uv);
-  if (u_gain > 2.0) {
-    y = mix(y, blur3x3(v_uv), smoothstep(2.0, 4.0, u_gain));
+  if (u_gain > 2.0 || u_sharp > 0.001) {
+    float b = gauss3x3(v_uv);
+    if (u_gain > 2.0) {
+      y = mix(y, b, smoothstep(2.0, 4.0, u_gain));
+    } else {
+      float s = u_sharp * (1.0 - smoothstep(1.5, 2.0, u_gain));
+      y = clamp(y + s * (y - b), 0.0, 1.0);
+    }
   }
   float v = clamp((y - u_lo) * u_gain, 0.0, 1.0);
+  if (abs(u_gamma - 1.0) > 0.001) {
+    v = pow(max(v, 0.0), u_gamma);
+  }
+  if (abs(u_contrast - 1.0) > 0.001) {
+    v = clamp((v - 0.5) * u_contrast + 0.5, 0.0, 1.0);
+  }
   gl_FragColor = vec4(v, v, v, 1.0);
 }`;
 
-export function createFrameFilter(width, height) {
+export function createFrameFilter(width, height, rawOpts = {}) {
+  const opts = normalizeFilterOptions(rawOpts);
+  const outW = opts.outWidth ?? width;
+  const outH = opts.outHeight ?? height;
+  const mustScale = outW !== width || outH !== height;
+  const alwaysEnhance =
+    opts.unsharp > 0.001 ||
+    Math.abs(opts.gamma - 1) > 0.001 ||
+    Math.abs(opts.contrast - 1) > 0.001;
+
   const out = document.createElement('canvas');
-  out.width = width;
-  out.height = height;
+  out.width = outW;
+  out.height = outH;
 
   const sampleCanvas = document.createElement('canvas');
   sampleCanvas.width = SAMPLE_W;
@@ -165,9 +233,13 @@ export function createFrameFilter(width, height) {
 
   let prog = null;
   let tex = null;
+  let uUvRect = null;
   let uTexel = null;
   let uLo = null;
   let uGain = null;
+  let uSharp = null;
+  let uGamma = null;
+  let uContrast = null;
 
   if (gl) {
     prog = createProgram(gl, isWebGL2 ? VS2 : VS1, isWebGL2 ? FS2 : FS1);
@@ -187,15 +259,23 @@ export function createFrameFilter(width, height) {
 
     gl.useProgram(prog);
     gl.uniform1i(gl.getUniformLocation(prog, 'u_frame'), 0);
+    uUvRect = gl.getUniformLocation(prog, 'u_uvRect');
     uTexel = gl.getUniformLocation(prog, 'u_texel');
     uLo = gl.getUniformLocation(prog, 'u_lo');
     uGain = gl.getUniformLocation(prog, 'u_gain');
-    gl.viewport(0, 0, width, height);
+    uSharp = gl.getUniformLocation(prog, 'u_sharp');
+    uGamma = gl.getUniformLocation(prog, 'u_gamma');
+    uContrast = gl.getUniformLocation(prog, 'u_contrast');
+    gl.viewport(0, 0, outW, outH);
     gl.uniform2f(uTexel, 1 / width, 1 / height);
+    gl.uniform1f(uSharp, opts.unsharp);
+    gl.uniform1f(uGamma, opts.gamma);
+    gl.uniform1f(uContrast, opts.contrast);
   }
 
   let frame = 0;
   let initialized = false;
+  let lastCropped = false;
   let last = { lo: 0, gain: 1, mean: 0.5, clipped: 0 };
 
   const updateStats = (input) => {
@@ -219,14 +299,25 @@ export function createFrameFilter(width, height) {
   };
 
   return {
-    process(input) {
+    cropRatio: opts.cropRatio,
+    lastPassCropped: () => lastCropped,
+    process(input, callOpts = {}) {
       if (frame % SAMPLE_INTERVAL === 0) updateStats(input);
+      const passIndex = Number.isInteger(callOpts.forcePass) ? callOpts.forcePass : frame;
+      const rect = computeUvRect(opts.dualPass, passIndex, Boolean(callOpts.isTracking), opts.cropRatio);
       frame += 1;
-      if (!gl || (last.gain <= 1.01 && last.lo <= 0.005)) return input;
+      lastCropped = rect.cropped;
+
+      const needsLevels = last.gain > 1.01 || last.lo > 0.005;
+      if (!gl || (!mustScale && !rect.cropped && !needsLevels && !alwaysEnhance)) {
+        return input;
+      }
+
       gl.useProgram(prog);
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, input);
+      gl.uniform4f(uUvRect, rect.ox, rect.oy, rect.sx, rect.sy);
       gl.uniform1f(uLo, last.lo);
       gl.uniform1f(uGain, last.gain);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

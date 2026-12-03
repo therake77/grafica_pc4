@@ -1,4 +1,4 @@
-export function preferHdCamera() {
+export function preferHdCamera(width = 1920, height = 1080) {
   const md = navigator.mediaDevices;
   if (!md?.getUserMedia) return;
   const original = md.getUserMedia.bind(md);
@@ -8,7 +8,7 @@ export function preferHdCamera() {
       : {};
     return original({
       ...constraints,
-      video: { ...video, width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { ...video, width: { ideal: width }, height: { ideal: height } },
     });
   };
 }
