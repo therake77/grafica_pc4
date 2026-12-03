@@ -16,11 +16,12 @@
       "posterWidthM": 0.697,
       "posterBottomHeightM": 1.05,
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/makima/makima.glb",
         "heightM": 1.6,
         "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
+        "faceCamera": true,
+        "hideNodes": ["base"]
       }
     },
     {
@@ -32,11 +33,12 @@
       "posterWidthM": 0.697,
       "posterBottomHeightM": 1.05,
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/mikasa/mikasa.glb",
         "heightM": 1.6,
         "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
+        "faceCamera": true,
+        "hideNodes": ["base"]
       }
     },
     {
@@ -48,11 +50,12 @@
       "posterWidthM": 0.697,
       "posterBottomHeightM": 1.05,
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/misa/misa.glb",
         "heightM": 1.6,
         "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
+        "faceCamera": true,
+        "hideNodes": ["base"]
       }
     },
     {
@@ -64,11 +67,12 @@
       "posterWidthM": 0.697,
       "posterBottomHeightM": 1.05,
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/makima/makima.glb",
         "heightM": 1.6,
         "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
+        "faceCamera": true,
+        "hideNodes": ["base"]
       }
     },
     {
@@ -80,11 +84,12 @@
       "posterWidthM": 0.697,
       "posterBottomHeightM": 1.05,
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/mikasa/mikasa.glb",
         "heightM": 1.6,
         "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
+        "faceCamera": true,
+        "hideNodes": ["base"]
       }
     },
     {
@@ -96,11 +101,12 @@
       "posterWidthM": 0.697,
       "posterBottomHeightM": 1.05,
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/misa/misa.glb",
         "heightM": 1.6,
         "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
+        "faceCamera": true,
+        "hideNodes": ["base"]
       }
     },
     {
@@ -112,11 +118,12 @@
       "posterWidthM": 0.697,
       "posterBottomHeightM": 1.05,
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/makima/makima.glb",
         "heightM": 1.6,
         "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
+        "faceCamera": true,
+        "hideNodes": ["base"]
       }
     }
   ]
