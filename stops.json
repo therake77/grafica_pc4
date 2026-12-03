@@ -1,7 +1,7 @@
 {
   "tracking": {
     "filterMinCF": 0.0001,
-    "filterBeta": 10,
+    "filterBeta": 0.001,
     "warmupTolerance": 5,
     "missTolerance": 10
   },
