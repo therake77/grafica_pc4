@@ -12,15 +12,42 @@ Las limitaciones originales de detección en móvil provenían de cinco factores
 
 ## Pipeline implementado
 
-- **Cámara (`static/js/camera.js`)**: en modo cámara real solicita resolución ideal `1280×720` y expone controles opcionales de linterna (`torch`) y reducción de exposición (`exposureCompensation`) si el dispositivo los soporta (Chrome Android).
-- **Filtro adaptativo (`static/js/frame-filter.js`)**: se inyecta en `mindarThree.controller.inputLoader.loadInput`, por lo que MindAR procesa la imagen mejorada mientras el usuario ve la cámara original a color.
-  - Cada 10 frames muestrea una miniatura `64×36` y calcula percentiles `p1`/`p99`, media y fracción saturada (suavizados con EMA).
-  - En escenas normales o brillantes (`p99 >= 0.65`) hace *bypass* directo sin coste GPU (`lo = 0, gain = 1`).
-  - En baja luz aplica estiramiento de niveles WebGL2/WebGL1 (`gain ∈ [1, 8]`) y desenfoque `3×3` condicional cuando `gain > 2`.
+- **Cámara (`static/js/camera.js`)**: en modo cámara real solicita resolución ideal `1920×1080` (degradación limpia si el dispositivo no la soporta) y expone controles opcionales de linterna (`torch`) y reducción de exposición (`exposureCompensation`) si el dispositivo los soporta (Chrome Android).
+- **Filtro GPU + Dual-Pass (`static/js/frame-filter.js`)**: se inyecta en `mindarThree.controller.inputLoader.loadInput`, por lo que MindAR procesa la imagen mejorada mientras el usuario ve la cámara original a color.
+  - **Detección alternada (Dual-Pass)**: mientras escanea (`!isTracking`), alterna frames pares (frame completo `u_uvRect = [0, 0, 1, 1]` para objetivos cercanos/medios) y frames impares (recorte central 50 % `u_uvRect = [0.25, 0.25, 0.5, 0.5]` a píxeles nativos para objetivos lejanos). Al entrar en tracking desde un frame impar, `ar-stop.js` remapea la profundidad (`remapCropTransform`, `tz /= cropRatio`) y fija pase completo.
+  - **Unsharp Masking 3×3 (GPU)**: kernel Gaussiano 3×3 desenrollado en WebGL2/WebGL1 (`unsharp = 0.5`, ~550 B GLSL) con guarda de ruido que atenúa el realce cuando `u_gain > 2.0`.
+  - **Curva de contraste / Corrección Gamma (GPU)**: uniforms parametrizables `u_gamma` y `u_contrast` disponibles en el mismo pase GPU (desactivados por defecto `1.0` tras el benchmark de ablación).
+  - **Auto-levels + denoise en baja luz**: cada 10 frames muestrea una miniatura `64×36` y calcula percentiles `p1`/`p99`, media y fracción saturada (EMA). En baja luz (`p99 < 0.65`) aplica estiramiento de niveles (`gain ∈ [1, 8]`) y denoise Gaussiano 3×3 cuando `gain > 2`.
 - **Sub-targets por regiones (`tools/compile-targets.html`, `stops.json`, `static/js/placement.js`)**:
   - `target.png` se aplana sobre blanco `#ffffff` y se compila en 5 regiones (`targetRegions`): completo + 4 solapes al 60 % (izquierda, derecha, arriba, abajo).
   - Cada anchor crea su `root` con `createWallRoot(anchor, stop, region)` reubicado al centro del póster completo en metros; el `holder` único se reparenta al `root` del anchor activo.
 - **Hints de escaneo (`static/js/ar-stop.js`, `templates/stop.html`)**: tras >3 s sin detectar, muestra pistas contextuales según `filter.stats()` (poca luz + botón linterna, reflejos + `dimExposure()`, o encuadre).
+
+## Benchmark de ablación: Dual-Pass 1080p vs Unsharp 3×3 vs Contraste/Gamma
+
+Medido con `tools/bench/detection.html?suite=ablation&seeds=10` (N = 10 semillas deterministas por caso, mismo `.mind` de 5 regiones, póster A3 `0.297 m` a 65° HFOV):
+
+| Configuración | Res (`src -> out`) | Robustez (9 casos) | Puntaje distancia (8 casos) | Dist. máx (≥80 %) | Dist. máx (≥50 %) | `occluded_70` | `matchAvgMs` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `baseline_720p` | `1280×720 -> 1280×720` | 86.7 % | 25.0 % | 2.80 m (160 px) | 2.80 m (160 px) | 5/10 | 4.53 ms |
+| `fhd_base` | `1920×1080 -> 960×540` | 78.9 % | 22.5 % | 2.80 m (160 px) | 2.80 m (160 px) | 1/10 | 4.10 ms |
+| `dual_pass` | `1920×1080 -> 960×540` | 87.8 % | **53.8 %** | **4.48 m (100 px)** | **4.48 m (100 px)** | 9/10 | 3.79 ms |
+| `unsharp` (0.5) | `1920×1080 -> 960×540` | 80.0 % | 22.5 % | 2.80 m (160 px) | 2.80 m (160 px) | 2/10 | 4.17 ms |
+| `contrast_gamma` (1.05 / 1.1) | `1920×1080 -> 960×540` | 80.0 % | 20.0 % | 2.03 m (220 px) | 2.80 m (160 px) | 2/10 | 4.06 ms |
+| **`dual_pass_unsharp`** *(activa)* | `1920×1080 -> 960×540` | 87.8 % | **53.8 %** | **4.48 m (100 px)** | **4.48 m (100 px)** | 9/10 | 3.90 ms |
+| `all_combined` | `1920×1080 -> 960×540` | **88.9 %** | 50.0 % | **4.48 m (100 px)** | **4.48 m (100 px)** | **10/10** | 3.84 ms |
+
+### Barrido de distancia (tamaño de póster en 1080p)
+
+| Caso (distancia A3) | `baseline_720p` | `dual_pass` | `dual_pass_unsharp` | `all_combined` |
+|---|---:|---:|---:|---:|
+| `220 px` (2.03 m) | 10/10 | 10/10 | 10/10 | 10/10 |
+| `160 px` (2.80 m) | 10/10 | 10/10 | 10/10 | 10/10 |
+| `120 px` (3.73 m) | 0/10 | **10/10** | **10/10** | **10/10** |
+| `100 px` (4.48 m) | 0/10 | **10/10** | **10/10** | 8/10 |
+| `85 px` (5.27 m) | 0/10 | **3/10** | **3/10** | 2/10 |
+
+- **Conclusión**: Dual-Pass 1080p amplía la distancia máxima confiable (≥80 %) de **2.80 m a 4.48 m (+60 %)** y eleva `occluded_70` de `5/10` a `9/10`. Combinado con Unsharp 3×3 (`0.5`), mantiene el máximo puntaje de distancia (`53.8 %`, `10/10` a `4.48 m`) con delta de shader de `+0.12 ms` incluso en SwiftShader CPU (`< 0.1 ms` en GPU móvil). Gamma/Contraste aporta `+1/10` adicional en `occluded_70` (`10/10`) a costa de `-2/10` en `4.48 m` (`8/10`), por lo que se deja parametrizable y desactivado (`1.0`) por defecto.
 
 ## Benchmark: Baseline vs Nuevo
 

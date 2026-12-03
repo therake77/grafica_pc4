@@ -326,9 +326,9 @@ async function start() {
   const filter = createFrameFilter(video.videoWidth, video.videoHeight, {
     dualPass: !isMock,
     cropRatio: 0.5,
-    unsharp: 0.7,
-    gamma: 1.12,
-    contrast: 1.15,
+    unsharp: 0.5,
+    gamma: 1,
+    contrast: 1,
   });
   const loader = controller.inputLoader;
   const load = loader.loadInput.bind(loader);
