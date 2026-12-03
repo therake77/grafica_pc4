@@ -6,6 +6,7 @@ import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
 import { createActor } from './actions.js';
+import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './audio.js';
 import { createFrameThrottle, createPoseStabilizer } from './pose-stabilizer.js';
 import {
   clearCaptureCanvas,
@@ -24,6 +25,9 @@ const voices = {
   greet: new Audio(asset('audio/waifu/greet.mp3')),
   jump: new Audio(asset('audio/waifu/jump.mp3')),
 };
+const welcomeVoice = new Audio(asset('audio/waifu/welcome.mp3'));
+welcomeVoice.preload = 'auto';
+const photoBgm = createStreamingBgm(asset('audio/bgm/photo-bgm.mp3'));
 
 const arContainer = document.getElementById('ar-container');
 const captureCanvas = document.getElementById('capture-canvas');
@@ -258,7 +262,28 @@ async function start() {
   const actor = createActor(voices);
   const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
   const canAct = () => isMock || captureState.isCaptured() || isAnyAnchorVisible();
-  const act = (name) => canAct() && actor.play(name);
+  const act = (name) => {
+    if (!canAct()) return false;
+    const started = actor.play(name);
+    if (started && photoBgm.isPlaying()) photoBgm.duck();
+    return started;
+  };
+
+  Object.values(voices).forEach((voice) => {
+    voice.addEventListener('ended', () => {
+      if (photoBgm.isPlaying()) photoBgm.unduck();
+    });
+  });
+
+  const staticVoice = createStaticVoiceTrigger({
+    stableDelayMs: 300,
+    cooldownMs: 5000,
+    onTrigger: () => {
+      welcomeVoice.currentTime = 0;
+      welcomeVoice.play().catch(() => {});
+      console.info('[ar] welcome voice played', stop.id);
+    },
+  });
 
   actionGreetBtn.addEventListener('click', () => act('greet'));
   actionJumpBtn.addEventListener('click', () => act('jump'));
@@ -330,6 +355,7 @@ async function start() {
       if (!isAnyAnchorVisible()) {
         stabilizedRoot.visible = false;
         poseStabilizer.reset();
+        staticVoice.onTargetLost();
         scanningSince = performance.now();
         actionControls.hidden = true;
         console.info('[ar] target lost', stop.id);
@@ -482,6 +508,7 @@ async function start() {
     actionControls.hidden = false;
     mockControls.hidden = false;
     mockRotateToggleBtn.hidden = true;
+    photoBgm.play();
   };
 
   let exiting = false;
@@ -496,6 +523,7 @@ async function start() {
       if (!captureState.release()) return;
 
       document.body.classList.remove('is-captured');
+      photoBgm.stop();
       clearCaptureCanvas(captureCanvas);
 
       if (frozenRoot) {
@@ -545,6 +573,9 @@ async function start() {
         syncCaptureCanvasLayout(video, captureCanvas, arContainer);
       }
     });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) photoBgm.stop();
+    });
   }
 
   let lastHintCheck = 0;
@@ -586,8 +617,10 @@ async function start() {
       stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
       stabilizedRoot.scale.set(next.scale.x, next.scale.y, next.scale.z);
       stabilizedRoot.visible = true;
+      staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
     } else {
       stabilizedRoot.visible = false;
+      staticVoice.update({ visible: false, poseChanged: true, nowMs: now });
     }
 
     if (isMock) {
@@ -647,6 +680,7 @@ startButton.addEventListener(
   () => {
     startOverlay.hidden = true;
     bottomDock.hidden = false;
+    unlockAudio(welcomeVoice);
     if (isMock) {
       actionControls.hidden = false;
       mockControls.hidden = false;
