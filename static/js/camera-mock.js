@@ -28,11 +28,14 @@ export const mockWithImage = (path, initialScale = 1) => {
   let canvas = null;
   let context = null;
   let image = null;
+  let imageRequest = 0;
 
   const draw = () => {
     if (!canvas || !context || !image) return;
-    const drawW = canvas.width * scale;
-    const drawH = canvas.height * scale;
+    // Fit the image inside the canvas (posters can differ in aspect after setImage).
+    const fit = Math.min(canvas.width / image.width, canvas.height / image.height);
+    const drawW = image.width * fit * scale;
+    const drawH = image.height * fit * scale;
     context.fillStyle = '#777';
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(
@@ -64,6 +67,21 @@ export const mockWithImage = (path, initialScale = 1) => {
   };
 
   return {
+    // Swap the simulated poster (desktop testing of switching between stops).
+    setImage: (nextPath) =>
+      new Promise((resolve, reject) => {
+        const request = ++imageRequest; // only the latest request wins, whatever loads first
+        const next = new Image();
+        next.onload = () => {
+          if (request === imageRequest) {
+            image = next;
+            draw();
+          }
+          resolve();
+        };
+        next.onerror = () => reject(new Error(`mock image not found: ${nextPath}`));
+        next.src = nextPath;
+      }),
     getScale: () => scale,
     setScale: (nextScale) => {
       scale = nextScale;
