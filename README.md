@@ -117,3 +117,7 @@ npx @gltf-transform/cli optimize in.glb out.glb --compress meshopt --texture-com
 
 The `acecom` stop uses the ACECOM logo as its target. `static/models/placeholder-raccoon/` is a leftover
 from the original demo and is no longer used by any stop.
+
+## Poster detection & image processing
+
+Print posters on **A3 matte paper** (`posterWidthM: 0.297`) with a solid white background to maximize range and avoid specular glare. Stops can optionally define `targetRegions` (normalized `[x, y, w, h]` sub-targets compiled in the same `.mind`) for occlusion tolerance; see [image-processing.md](.docs/frontend/image-processing.md) for the adaptive low-light filter, benchmark results, and recompilation steps.
