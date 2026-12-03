@@ -75,6 +75,27 @@ def index():
     return render_template("index.html", stops=CONFIG["stops"])
 
 
+def load_targets_manifest() -> dict:
+    """static/stops/targets.json: the shared multi-poster .mind and which index is which poster."""
+    manifest = json.loads((STATIC_DIR / "stops" / "targets.json").read_text(encoding="utf-8"))
+    for rel in [manifest["mind"], *(t["image"] for t in manifest["targets"])]:
+        if not (STATIC_DIR / rel).is_file():
+            raise ValueError(f"targets.json: file not found: static/{rel}")
+    ids = [t["id"] for t in manifest["targets"]]
+    if len(ids) != len(set(ids)):
+        raise ValueError("targets.json: duplicate target id")
+    return manifest
+
+
+TARGETS = load_targets_manifest()
+
+
+@app.route("/range-test")
+def range_test():
+    """Phone test page: real detection range of each printed poster (see README)."""
+    return render_template("range-test.html", manifest=TARGETS, tracking=CONFIG.get("tracking", {}))
+
+
 @app.route("/stop/<stop_id>")
 def stop(stop_id):
     stop_config = STOPS.get(stop_id)

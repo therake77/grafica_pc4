@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" href="data:,">
+    <title>Prueba de alcance</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/range-test.css') }}">
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "{{ url_for('static', filename='libs/three/three.module.min.js') }}",
+          "three/addons/": "{{ url_for('static', filename='libs/three/addons/') }}",
+          "mindar-image-three": "{{ url_for('static', filename='libs/mindar/mindar-image-three.prod.js') }}"
+        }
+      }
+    </script>
+    <script type="application/json" id="range-config">
+      {{ {"manifest": manifest, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
+    </script>
+    <script type="module" src="{{ url_for('static', filename='js/range-test.js') }}"></script>
+  </head>
+  <body>
+    <div id="ar-container"></div>
+
+    <div id="rt-live" class="rt-live" hidden>
+      <div id="rt-current">Buscando póster…</div>
+      <div id="rt-distance" class="rt-distance">—</div>
+    </div>
+
+    <div id="rt-panel" class="rt-panel" hidden>
+      <table>
+        <thead>
+          <tr><th>Póster</th><th>Ancho (cm)</th><th>Detectado a</th><th>Perdido a</th><th>Máx.</th><th>Mín.</th></tr>
+        </thead>
+        <tbody id="rt-rows"></tbody>
+      </table>
+      <div class="rt-actions">
+        <button id="rt-copy" type="button">Copiar resultados</button>
+        <button id="rt-reset" type="button">Reiniciar</button>
+      </div>
+    </div>
+
+    <div id="start-overlay" class="overlay">
+      <h1>Prueba de alcance</h1>
+      <p>Para cada póster: mide el <b>ancho impreso de la imagen</b> y escríbelo abajo (en la tabla).
+        Luego empieza a ~6 m, acércate despacio hasta que lo detecte, y aléjate despacio hasta que se pierda.
+        Repite 2–3 veces.</p>
+      <p>Comprobación: párate a 1 m medido con cinta y verifica que la distancia en pantalla diga ~1 m.</p>
+      <button id="start-button" type="button">Comenzar</button>
+    </div>
+
+    <div id="error-box" class="overlay" hidden>
+      <p id="error-message"></p>
+    </div>
+  </body>
+</html>

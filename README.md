@@ -127,6 +127,12 @@ from the original demo and is no longer used by any stop.
 
 ## Poster detection & image processing
 
+**Real-world range test (`/range-test`):** loads every poster from `static/stops/targets.mind` (index → poster in
+`static/stops/targets.json`) with the same camera and image pipeline as the AR page. Type each poster's printed
+image width (cm) in the table, then walk towards the poster until it is detected and away until it is lost, 2–3
+times. The table keeps the median detected/lost distances; **Copiar resultados** copies them as tab-separated text.
+
+
 Print posters on **A3 matte paper** (`posterWidthM: 0.297`) with a solid white background to maximize range and avoid specular glare. Stops can optionally define `targetRegions` (normalized `[x, y, w, h]` sub-targets compiled in the same `.mind`) for occlusion tolerance; see [image-processing.md](.docs/frontend/image-processing.md) for the adaptive low-light filter, benchmark results, and recompilation steps.
 
 ## Camera capture & interactive controls
