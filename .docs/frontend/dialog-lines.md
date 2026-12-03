@@ -165,7 +165,7 @@ minúscula o terminan en coma continúan la frase anterior: generarlas con ese t
 
 **Personaje:** Súper entusiasta, tierna y un poquito nerd pero muy cercana; ama los números y quiere contagiar esa emoción sin que nadie se intimide.
 
-9 líneas · 796 caracteres
+9 líneas · 749 caracteres
 
 1. `static/stops/gem/audio/dialog-01.mp3`
 
@@ -177,11 +177,11 @@ minúscula o terminan en coma continúan la frase anterior: generarlas con ese t
 
 3. `static/stops/gem/audio/dialog-03.mp3`
 
-   Nos encanta investigar y explorar nuevas ramas mediante Seminarios de Divulgación, talleres, minicursos
+   Nos encanta investigar y explorar nuevas ramas mediante Seminarios de Divulgación, talleres, minicursos,
 
 4. `static/stops/gem/audio/dialog-04.mp3`
 
-   ¡y nuestra Jornada Universitaria de Matemática, donde destacadas investigadoras comparten sus experiencias en la ciencia!
+   donde destacadas investigadoras comparten sus experiencias en la ciencia.
 
 5. `static/stops/gem/audio/dialog-05.mp3`
 
@@ -249,7 +249,7 @@ minúscula o terminan en coma continúan la frase anterior: generarlas con ese t
 
 **Personaje:** Súper enérgica, juguetona, expresiva y amante de hacer experimentos locos que sorprendan a todos.
 
-8 líneas · 739 caracteres
+8 líneas · 728 caracteres
 
 1. `static/stops/recreativa/audio/dialog-01.mp3`
 
@@ -281,6 +281,6 @@ minúscula o terminan en coma continúan la frase anterior: generarlas con ese t
 
 8. `static/stops/recreativa/audio/dialog-08.mp3`
 
-   ¡Date una vuelta por el 360! ¡Chau, chau!
+   ¡Date una vuelta! ¡Chau, chau!
 
-**Total:** 5423 caracteres.
+**Total:** 5365 caracteres.

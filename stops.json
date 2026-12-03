@@ -139,8 +139,8 @@
       "dialog": [
         { "text": "¡Hola, hola! Bienvenido al Grupo Estudiantil de Matemática, ¡el GEM!" },
         { "text": "Somos estudiantes apasionados por los números que buscamos sacar la mate de las aulas y compartirla con todos." },
-        { "text": "Nos encanta investigar y explorar nuevas ramas mediante Seminarios de Divulgación, talleres, minicursos" },
-        { "text": "¡y nuestra Jornada Universitaria de Matemática, donde destacadas investigadoras comparten sus experiencias en la ciencia!" },
+        { "text": "Nos encanta investigar y explorar nuevas ramas mediante Seminarios de Divulgación, talleres, minicursos," },
+        { "text": "donde destacadas investigadoras comparten sus experiencias en la ciencia." },
         { "text": "Si te da curiosidad este mundo, ¡este es tu lugar!" },
         { "text": "¿Te animas a venir? ¡Participar es facilísimo!" },
         { "text": "Todos nuestros eventos y talleres son libres y gratuitos, y los organizamos generalmente los jueves a las 2 de la tarde." },
@@ -202,7 +202,7 @@
         { "text": "¿Quieres experimentar con nosotros? ¡Yupi!" },
         { "text": "Si eres alumno de la UNI y quieres postular, escríbenos a nuestras redes o búscanos directo en el salón R1 360." },
         { "text": "Y si nos escuchas desde un colegio o evento y quieres que llevemos nuestros talleres y experimentos, ¡contáctanos por redes o teléfono!" },
-        { "text": "¡Date una vuelta por el 360! ¡Chau, chau!", "gesture": "jump" }
+        { "text": "¡Date una vuelta! ¡Chau, chau!", "gesture": "jump" }
       ]
     }
   ]
