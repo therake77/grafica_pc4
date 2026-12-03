@@ -1117,7 +1117,9 @@ async function start() {
       }
       alignUpright();
       stabilizedRoot.visible = true;
-      staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
+      // Entrance + dialog start once the poster has been in view for a moment. Not "once the pose is
+      // still": a hand-held phone never keeps the pose still, so that only happened in photo mode.
+      staticVoice.update({ visible: true, poseChanged: false, nowMs: now });
       const d = isDebug ? posterDistanceM(rawPos, rawScale.x) : null;
       // Distances under 5 cm are not real readings: skip them.
       if (d != null && d > 0.05) {
