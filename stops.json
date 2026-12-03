@@ -25,7 +25,7 @@
       "model": {
         "src": "models/cute-red/cute-red.glb",
         "heightM": 1.6,
-        "position": [0, 0, 0.05],
+        "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
         "faceCamera": true
       }

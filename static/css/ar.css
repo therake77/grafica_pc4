@@ -340,3 +340,18 @@ body.is-mock .bottom-dock {
   color: var(--fg);
   text-decoration: none;
 }
+
+.debug-readout {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  z-index: 14;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #9fef9f;
+  font: 0.72rem/1.35 ui-monospace, monospace;
+  white-space: pre;
+  pointer-events: none;
+}

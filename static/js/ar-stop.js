@@ -8,6 +8,7 @@ import { preferHdCamera, cameraControls } from './camera.js';
 import { createActor } from './actions.js';
 import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './audio.js';
 import { createFrameThrottle, createPoseStabilizer } from './pose-stabilizer.js';
+import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
 import {
   clearCaptureCanvas,
   computeFallbackPose,
@@ -46,6 +47,7 @@ const rotateRightBtn = document.getElementById('rotate-right');
 const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
 const mockScaleValue = document.getElementById('mock-scale-value');
 const scanHint = document.getElementById('scan-hint');
+const debugReadout = document.getElementById('debug-readout');
 const torchToggleBtn = document.getElementById('torch-toggle');
 const bottomDock = document.getElementById('bottom-dock');
 const actionControls = document.getElementById('action-controls');
@@ -71,6 +73,11 @@ const syncMockUrl = (scale) => {
 const searchParams = new URLSearchParams(location.search);
 const mockParam = searchParams.get('mock');
 const isMock = mockParam !== null;
+const isDebug = searchParams.has('debug');
+const viewDistanceM = recommendedViewDistanceM(stop);
+const framingHint = viewDistanceM
+  ? `Párate a unos ${formatMeters(viewDistanceM)} del póster y apúntalo con el teléfono vertical.`
+  : 'Apunta al póster con el teléfono vertical.';
 
 const captureState = createCaptureState();
 const captureTransform = createTransformState({ scale: 1.0 });
@@ -578,6 +585,22 @@ async function start() {
     });
   }
 
+  // ?debug: live camera→poster distance, plus where tracking was found/lost, to measure real range.
+  const range = { now: null, found: null, lost: null, min: Infinity, max: 0 };
+  let lastDebugPaint = 0;
+  const paintDebug = (nowMs) => {
+    if (!isDebug || nowMs - lastDebugPaint < 200) return;
+    lastDebugPaint = nowMs;
+    const f = (m) => (m == null || !Number.isFinite(m) ? '—' : `${m.toFixed(2)} m`);
+    debugReadout.textContent = [
+      `póster: ${f(range.now)}`,
+      `detectado a: ${f(range.found)} · perdido a: ${f(range.lost)}`,
+      `rango visto: ${f(range.max ? range.min : null)} – ${f(range.max || null)}`,
+      `guía completo desde: ${f(viewDistanceM)}`,
+    ].join('\n');
+  };
+  if (isDebug) debugReadout.hidden = false;
+
   let lastHintCheck = 0;
   let lastRenderedVisible = false;
   const renderThrottle = createFrameThrottle(30);
@@ -618,10 +641,20 @@ async function start() {
       stabilizedRoot.scale.set(next.scale.x, next.scale.y, next.scale.z);
       stabilizedRoot.visible = true;
       staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
+      if (isDebug) {
+        const d = posterDistanceM(rawPos, rawScale.x);
+        if (range.now == null) range.found = d;
+        range.now = d;
+        range.min = Math.min(range.min, d);
+        range.max = Math.max(range.max, d);
+      }
     } else {
       stabilizedRoot.visible = false;
       staticVoice.update({ visible: false, poseChanged: true, nowMs: now });
+      if (range.now != null) range.lost = range.now;
+      range.now = null;
     }
+    paintDebug(now);
 
     if (isMock) {
       const { yaw, pitch } = mockTransform.get();
@@ -658,7 +691,7 @@ async function start() {
               cam.dimExposure().catch(() => {});
             }
           } else {
-            scanHint.textContent = 'Acércate o aléjate hasta que el póster ocupe ~⅓ de la pantalla.';
+            scanHint.textContent = framingHint;
           }
           scanHint.hidden = false;
         }
