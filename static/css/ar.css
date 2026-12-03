@@ -304,6 +304,45 @@ body.is-mock .bottom-dock {
   transition: transform 120ms var(--ease-out), filter 120ms ease;
 }
 
+.dialog-box {
+  flex-basis: 100%;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  padding: 12px 14px 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.dialog-text {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bottom-dock .dialog-actions button {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.9rem;
+}
+
+.bottom-dock .dialog-actions #dialog-skip {
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+body.is-talking .action-controls,
+body.is-captured .dialog-box {
+  display: none;
+}
+
 .bottom-dock .return-camera-btn {
   background: var(--surface);
   border: 1px solid var(--border);

@@ -7,7 +7,8 @@ import { createGravitySensor } from './gravity.js';
 import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
-import { createActor } from './actions.js';
+import { ACTIONS, createActor } from './actions.js';
+import { createDialogPlayer, createLossDebounce, dialogAudioPath } from './dialog.js';
 import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './audio.js';
 import { createFrameThrottle, createPoseStabilizer } from './pose-stabilizer.js';
 import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
@@ -61,6 +62,11 @@ const bottomDock = document.getElementById('bottom-dock');
 const actionControls = document.getElementById('action-controls');
 const actionGreetBtn = document.getElementById('action-greet');
 const actionJumpBtn = document.getElementById('action-jump');
+const actionReplayBtn = document.getElementById('action-replay');
+const dialogBox = document.getElementById('dialog-box');
+const dialogText = document.getElementById('dialog-text');
+const dialogNextBtn = document.getElementById('dialog-next');
+const dialogSkipBtn = document.getElementById('dialog-skip');
 const captureBtn = document.getElementById('capture-btn');
 const returnCameraBtn = document.getElementById('return-camera-btn');
 const stopTitle = document.getElementById('stop-title');
@@ -430,7 +436,7 @@ async function start() {
   const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
   const canAct = () => isMock || captureState.isCaptured() || isAnyAnchorVisible();
   const act = (name) => {
-    if (!canAct()) return false;
+    if (!canAct() || isTalking()) return false;
     const started = actor.play(name);
     if (started && photoBgm.isPlaying()) photoBgm.duck();
     return started;
@@ -442,10 +448,108 @@ async function start() {
     });
   });
 
+  /*
+   * Dialog: each stop's guide says its lines (stop.dialog) once its entrance ends. Progress is
+   * kept per stop: losing the poster pauses it, switching stops pauses the old one, and a stop
+   * whose dialog ended offers "Escuchar otra vez" instead of repeating it.
+   */
+  const dialogs = new Map();
+  const dialogLoss = createLossDebounce(700);
+  const isTalking = () => dialogs.get(stop.id)?.state === 'playing';
+  const showDialog = (player) => {
+    dialogText.textContent = stop.dialog[Math.max(0, player.index)].text;
+    dialogBox.hidden = false;
+    document.body.classList.add('is-talking');
+  };
+  const hideDialog = () => {
+    dialogBox.hidden = true;
+    document.body.classList.remove('is-talking');
+  };
+  const syncReplay = () => {
+    const state = dialogs.get(stop.id)?.state;
+    actionReplayBtn.hidden = state !== 'done' && state !== 'stopped';
+  };
+  const dialogFor = (st) => {
+    if (!st.dialog?.length) return null;
+    if (!dialogs.has(st.id)) {
+      dialogs.set(
+        st.id,
+        createDialogPlayer({
+          lines: st.dialog,
+          audioSrc: (i) => asset(dialogAudioPath(st.id, i)),
+          onLine: (line) => {
+            if (stop !== st) return;
+            dialogText.textContent = line.text;
+            if (line.gesture) actor.play(line.gesture, { silent: true });
+          },
+          onEnd: (how) => {
+            console.info('[ar] dialog', how, st.id);
+            if (stop !== st) return;
+            hideDialog();
+            syncReplay();
+          },
+        }),
+      );
+    }
+    return dialogs.get(st.id);
+  };
+  const pauseDialog = () => {
+    if (dialogs.get(stop.id)?.pause()) hideDialog();
+  };
+  /*
+   * Entrance before the guide speaks. Placeholder until the real entrance animation exists:
+   * a silent bow. Swap the body for a glTF clip (LoopOnce, resolve on the mixer's 'finished').
+   */
+  const playEntrance = () => {
+    actor.play('greet', { silent: true });
+    return new Promise((resolve) => setTimeout(resolve, ACTIONS.greet.duration * 1000));
+  };
+  const entering = new Set();
+  const beginStop = (st) => {
+    const player = dialogFor(st);
+    if (!player || player.state !== 'idle' || entering.has(st.id)) return;
+    entering.add(st.id);
+    playEntrance().then(() => {
+      entering.delete(st.id);
+      // Only if the guide is still the one on screen and its poster in view.
+      if (stop !== st || player.state !== 'idle' || !canAct() || captureState.isCaptured()) return;
+      player.start();
+      showDialog(player);
+      console.info('[ar] dialog started', st.id);
+    });
+  };
+  const updateDialog = (visible, nowMs) => {
+    const player = dialogs.get(stop.id);
+    const seen = dialogLoss.update(visible, nowMs);
+    if (!player) return;
+    if (seen === 'visible' && player.state === 'paused' && !document.hidden) {
+      player.resume();
+      showDialog(player);
+    } else if (seen === 'lost' && player.state === 'playing') {
+      pauseDialog();
+    }
+  };
+  dialogNextBtn.addEventListener('click', () => dialogs.get(stop.id)?.skip());
+  dialogSkipBtn.addEventListener('click', () => dialogs.get(stop.id)?.stop());
+  actionReplayBtn.addEventListener('click', () => {
+    const player = dialogs.get(stop.id);
+    if (!player || !canAct() || captureState.isCaptured()) return;
+    actionReplayBtn.hidden = true;
+    player.start();
+    showDialog(player);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseDialog();
+  });
+
   const staticVoice = createStaticVoiceTrigger({
     stableDelayMs: 300,
     cooldownMs: 5000,
     onTrigger: () => {
+      if (stop.dialog?.length) {
+        beginStop(stop);
+        return;
+      }
       welcomeVoice.currentTime = 0;
       welcomeVoice.play().catch(() => {});
       console.info('[ar] welcome voice played', stop.id);
@@ -460,6 +564,10 @@ async function start() {
     if (event.target?.closest?.('input')) return;
     if (isMock && (event.key === 'r' || event.key === 'R')) {
       setMouseRotation(!mouseRotationEnabled);
+      return;
+    }
+    if (event.key === 'n' || event.key === 'N') {
+      dialogs.get(stop.id)?.skip();
       return;
     }
     if (isMock && (event.key === 'p' || event.key === 'P')) {
@@ -511,6 +619,7 @@ async function start() {
     }
     const switching = guide !== null;
     if (guide) guide.holder.removeFromParent();
+    pauseDialog(); // the old stop's dialog waits until its poster is seen again
     guide = next;
     ({ stop } = next);
     ({ roots, holder, defaultHolderPosition, pitchPivot, motion, mixer, facing, facingOffset } = next);
@@ -523,6 +632,8 @@ async function start() {
     snapFacing = true;
     if (!quiet) announce();
     if (switching) staticVoice.onTargetLost(); // greet again at the new stop
+    dialogLoss.reset();
+    syncReplay();
     if (isCalibrating) renderCalibration();
     console.info('[ar] guide shown', stop.id);
   };
@@ -737,6 +848,7 @@ async function start() {
     const tracked = activeIdx !== -1 && anchorEntries[activeIdx].stop === stop;
     const region = tracked ? anchorEntries[activeIdx].region : 0;
     captureState.capture({ tracked, regionIndex: region });
+    pauseDialog();
 
     document.body.classList.add('is-captured');
     loopSettlePromise = waitForLoopStop();
@@ -881,7 +993,7 @@ async function start() {
 
     const dt = clock.getDelta();
     mixer?.update(dt);
-    const p = actor.update(dt, clock.elapsedTime, stop.model.heightM);
+    const p = actor.update(dt, clock.elapsedTime, stop.model.heightM, { talking: isTalking() });
     const side = 1 / Math.sqrt(p.squash);
     motion.position.y = p.y;
     motion.scale.set(side, p.squash, side);
@@ -952,6 +1064,7 @@ async function start() {
       range.now = null;
     }
     paintDebug(now);
+    updateDialog(visible, now);
 
     if (isMock) {
       const { yaw, pitch } = mockTransform.get();

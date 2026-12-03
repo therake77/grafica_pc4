@@ -1,0 +1,86 @@
+{
+  "stops/acecom/audio/dialog-01.mp3": {
+    "hash": "9a6899db4d7e7c6f",
+    "speech": "¡Hola! Soy tu guía en ACECOM."
+  },
+  "stops/acecom/audio/dialog-02.mp3": {
+    "hash": "af2d75249ee8bc23",
+    "speech": "En este póster encontrarás qué hacemos y cómo puedes participar."
+  },
+  "stops/acecom/audio/dialog-03.mp3": {
+    "hash": "64d53fb1f34e3e6d",
+    "speech": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!"
+  },
+  "stops/aedici/audio/dialog-01.mp3": {
+    "hash": "d76dbb399cd5da3b",
+    "speech": "¡Hola! Soy tu guía en AEDICI."
+  },
+  "stops/aedici/audio/dialog-02.mp3": {
+    "hash": "af2d75249ee8bc23",
+    "speech": "En este póster encontrarás qué hacemos y cómo puedes participar."
+  },
+  "stops/aedici/audio/dialog-03.mp3": {
+    "hash": "64d53fb1f34e3e6d",
+    "speech": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!"
+  },
+  "stops/astronomia/audio/dialog-01.mp3": {
+    "hash": "30fcc8baf2b6acd4",
+    "speech": "¡Hola! Soy tu guía en Astronomía."
+  },
+  "stops/astronomia/audio/dialog-02.mp3": {
+    "hash": "af2d75249ee8bc23",
+    "speech": "En este póster encontrarás qué hacemos y cómo puedes participar."
+  },
+  "stops/astronomia/audio/dialog-03.mp3": {
+    "hash": "64d53fb1f34e3e6d",
+    "speech": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!"
+  },
+  "stops/geft/audio/dialog-01.mp3": {
+    "hash": "0930c8ecab3ba234",
+    "speech": "¡Hola! Soy tu guía en GEFT."
+  },
+  "stops/geft/audio/dialog-02.mp3": {
+    "hash": "af2d75249ee8bc23",
+    "speech": "En este póster encontrarás qué hacemos y cómo puedes participar."
+  },
+  "stops/geft/audio/dialog-03.mp3": {
+    "hash": "64d53fb1f34e3e6d",
+    "speech": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!"
+  },
+  "stops/gem/audio/dialog-01.mp3": {
+    "hash": "e528ef9b0c473a83",
+    "speech": "¡Hola! Soy tu guía en GEM."
+  },
+  "stops/gem/audio/dialog-02.mp3": {
+    "hash": "af2d75249ee8bc23",
+    "speech": "En este póster encontrarás qué hacemos y cómo puedes participar."
+  },
+  "stops/gem/audio/dialog-03.mp3": {
+    "hash": "64d53fb1f34e3e6d",
+    "speech": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!"
+  },
+  "stops/greic/audio/dialog-01.mp3": {
+    "hash": "0446fc43c5ebd026",
+    "speech": "¡Hola! Soy tu guía en GREIC."
+  },
+  "stops/greic/audio/dialog-02.mp3": {
+    "hash": "af2d75249ee8bc23",
+    "speech": "En este póster encontrarás qué hacemos y cómo puedes participar."
+  },
+  "stops/greic/audio/dialog-03.mp3": {
+    "hash": "64d53fb1f34e3e6d",
+    "speech": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!"
+  },
+  "stops/recreativa/audio/dialog-01.mp3": {
+    "hash": "f0c47796274fab67",
+    "speech": "¡Hola! Soy tu guía en Física Recreativa."
+  },
+  "stops/recreativa/audio/dialog-02.mp3": {
+    "hash": "af2d75249ee8bc23",
+    "speech": "En este póster encontrarás qué hacemos y cómo puedes participar."
+  },
+  "stops/recreativa/audio/dialog-03.mp3": {
+    "hash": "64d53fb1f34e3e6d",
+    "speech": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!"
+  }
+}

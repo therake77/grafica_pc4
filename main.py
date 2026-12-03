@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 from pathlib import Path
 from typing import Optional
 
@@ -10,6 +11,8 @@ STATIC_DIR = BASE_DIR / "static"
 MOUNTS = {"wall"}  # "floor" / "tilted" to be added later
 REQUIRED_STOP_KEYS = {"id", "name", "targetIndex", "targetImage", "mount", "posterWidthM", "model"}
 REQUIRED_MODEL_KEYS = {"src", "heightM"}
+GESTURES = {"greet", "jump"}  # ACTIONS in static/js/actions.js
+DIALOG_LOCK = BASE_DIR / "tools" / "dialog-voices.lock.json"
 
 
 def png_size(path: Path) -> tuple[int, int]:
@@ -19,6 +22,26 @@ def png_size(path: Path) -> tuple[int, int]:
     if head[:8] != b"\x89PNG\r\n\x1a\n":
         raise ValueError(f"{path.name} is not a PNG")
     return int.from_bytes(head[16:20], "big"), int.from_bytes(head[20:24], "big")
+
+
+def check_dialog(stop: dict, sid: str) -> None:
+    dialog = stop.get("dialog")
+    if dialog is None:
+        return
+    if not isinstance(dialog, list):
+        raise ValueError(f"stop {sid!r}: dialog must be a list of lines")
+    lock = json.loads(DIALOG_LOCK.read_text(encoding="utf-8")) if DIALOG_LOCK.exists() else {}
+    for idx, line in enumerate(dialog):
+        if not isinstance(line, dict) or not isinstance(line.get("text"), str) or not line["text"].strip():
+            raise ValueError(f"stop {sid!r}: dialog[{idx}] needs a non-empty \"text\"")
+        if "gesture" in line and line["gesture"] not in GESTURES:
+            raise ValueError(f"stop {sid!r}: dialog[{idx}] gesture must be one of {sorted(GESTURES)}")
+        # Must match dialogAudioPath() in static/js/dialog.js. A missing clip is not fatal: the page
+        # shows the subtitle for its reading time instead.
+        rel = f"stops/{sid}/audio/dialog-{idx + 1:02d}.mp3"
+        speech = line.get("speech") or line["text"]
+        if not (STATIC_DIR / rel).exists() or lock.get(rel, {}).get("speech") != speech:
+            print(f"warning: static/{rel} is missing or out of date: run `uv run tools/dialog-voices.py`", file=sys.stderr)
 
 
 def load_config(path: Path) -> dict:
@@ -68,6 +91,7 @@ def load_config(path: Path) -> dict:
             if index in used_indexes:
                 raise ValueError(f"stop {sid!r}: target index {index} already used by {used_indexes[index]!r}")
             used_indexes[index] = sid
+        check_dialog(stop, sid)
         width, height = png_size(STATIC_DIR / stop["targetImage"])
         stop["posterAspect"] = height / width  # artwork height / width, used for floor placement
         seen.add(sid)
