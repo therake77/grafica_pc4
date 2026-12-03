@@ -13,8 +13,15 @@
       "targetImage": "stops/acecom/target.png",
       "targetIndex": 0,
       "mount": "wall",
-      "posterWidthM": 0.21,
+      "posterWidthM": 0.297,
       "posterBottomHeightM": 1.0,
+      "targetRegions": [
+        [0, 0, 1, 1],
+        [0, 0, 0.6, 1],
+        [0.4, 0, 0.6, 1],
+        [0, 0, 1, 0.6],
+        [0, 0.4, 1, 0.6]
+      ],
       "model": {
         "src": "models/cute-red/cute-red.glb",
         "heightM": 1.6,
