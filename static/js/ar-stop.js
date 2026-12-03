@@ -3,6 +3,7 @@ import { MindARThree } from 'mindar-image-three';
 import { loadGLTF } from './loader.js';
 import { faceCamera, layoutWallRoot, mountModel } from './placement.js';
 import { holderPosition } from './wall-layout.js';
+import { createGravitySensor } from './gravity.js';
 import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
@@ -34,6 +35,8 @@ const voices = {
 const welcomeVoice = new Audio(asset('audio/waifu/welcome.mp3'));
 welcomeVoice.preload = 'auto';
 const photoBgm = createStreamingBgm(asset('audio/bgm/photo-bgm.mp3'));
+// Phone orientation sensor: keeps the guide upright regardless of the poster's estimated tilt.
+const gravity = createGravitySensor();
 
 const arContainer = document.getElementById('ar-container');
 const captureCanvas = document.getElementById('capture-canvas');
@@ -296,6 +299,44 @@ async function start() {
   const rawScale = new THREE.Vector3();
 
   /*
+   * Gravity alignment. `upright` sits at the poster centre with its axes = (poster right made
+   * horizontal, true up from the phone's sensor, poster normal made horizontal). Guides hang from it,
+   * so `model.position` / the floor drop are measured along true vertical, and faceCamera turns
+   * around true vertical. Without sensor data it stays aligned with the poster (identity).
+   */
+  const upright = new THREE.Group();
+  stabilizedRoot.add(upright);
+  const upWorld = new THREE.Vector3();
+  const upSmoothed = new THREE.Vector3();
+  let haveUp = false;
+  let uprightCorrectionDeg = null; // angle between the poster's "up" and true up (?debug)
+  const upLocal = new THREE.Vector3();
+  const outH = new THREE.Vector3();
+  const rightH = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  const invRootQuat = new THREE.Quaternion();
+  const alignUpright = () => {
+    const up = gravity.up();
+    if (!up) return;
+    upWorld.set(up[0], up[1], up[2]).normalize(); // MindAR's camera sits at the origin unrotated
+    if (!haveUp) upSmoothed.copy(upWorld);
+    else upSmoothed.lerp(upWorld, 0.25).normalize();
+    haveUp = true;
+    invRootQuat.copy(stabilizedRoot.quaternion).invert();
+    upLocal.copy(upSmoothed).applyQuaternion(invRootQuat);
+    uprightCorrectionDeg = THREE.MathUtils.radToDeg(Math.acos(Math.min(1, Math.max(-1, upLocal.y))));
+    outH.set(0, 0, 1).addScaledVector(upLocal, -upLocal.z); // poster normal minus its vertical part
+    if (outH.lengthSq() < 0.04) {
+      upright.quaternion.identity(); // poster nearly horizontal: no sensible "wall" frame
+      return;
+    }
+    outH.normalize();
+    rightH.crossVectors(upLocal, outH);
+    basis.makeBasis(rightH, upLocal, outH);
+    upright.quaternion.setFromRotationMatrix(basis);
+  };
+
+  /*
    * A guide = one stop's model, fitted and placed for that stop's poster. Built the first
    * time its poster is seen (or up front for the starting stop), then kept.
    * Models are cloned from the shared glTF; skinned models would need SkeletonUtils.clone.
@@ -449,7 +490,7 @@ async function start() {
     holder.scale.setScalar(1);
     holder.rotation.y = facingOffset;
     pitchPivot.rotation.set(0, 0, 0);
-    stabilizedRoot.add(holder);
+    upright.add(holder);
     poseStabilizer.reset();
     snapFacing = true;
     if (!quiet) {
@@ -672,8 +713,8 @@ async function start() {
     scene.add(frozenRoot);
 
     if (tracked) {
-      const sourceRoot = stabilizedRoot.visible ? stabilizedRoot : roots[region];
-      sourceRoot.updateMatrixWorld(true);
+      const sourceRoot = stabilizedRoot.visible ? upright : roots[region];
+      sourceRoot.updateWorldMatrix(true, false); // include parents: upright hangs from stabilizedRoot
       sourceRoot.matrixWorld.decompose(frozenRoot.position, frozenRoot.quaternion, frozenRoot.scale);
       stabilizedRoot.visible = false;
       frozenBaseScale = 1;
@@ -740,7 +781,7 @@ async function start() {
       holder.scale.setScalar(1);
       holder.rotation.y = facingOffset;
       stabilizedRoot.visible = false;
-      stabilizedRoot.add(holder);
+      upright.add(holder);
       poseStabilizer.reset();
       pitchPivot.rotation.set(0, 0, 0);
       captureTransform.reset();
@@ -789,6 +830,7 @@ async function start() {
       `detectado a: ${f(range.found)} · perdido a: ${f(range.lost)}`,
       `rango visto: ${f(range.max ? range.min : null)} – ${f(range.max || null)}`,
       `parada: ${stop.id} · guía completo desde: ${f(recommendedViewDistanceM(stop))}`,
+      `vertical: ${uprightCorrectionDeg == null ? 'sin sensor (usa el póster)' : `sensor, corrige ${uprightCorrectionDeg.toFixed(1)}°`}`,
     ].join('\n');
   };
   if (isDebug) debugReadout.hidden = false;
@@ -847,6 +889,7 @@ async function start() {
       stabilizedRoot.position.set(next.position.x, next.position.y, next.position.z);
       stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
       stabilizedRoot.scale.set(next.scale.x, next.scale.y, next.scale.z);
+      alignUpright();
       stabilizedRoot.visible = true;
       staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
       if (isDebug) {
@@ -922,6 +965,7 @@ startButton.addEventListener(
     startOverlay.hidden = true;
     bottomDock.hidden = false;
     unlockAudio(welcomeVoice);
+    gravity.start().then((ok) => console.info('[ar] gravity sensor', ok ? 'on' : 'unavailable'));
     if (isMock) {
       actionControls.hidden = false;
       mockControls.hidden = false;

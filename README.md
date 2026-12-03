@@ -114,6 +114,12 @@ hang posters low and print them large.
 
 **Framing:** with `posterBottomHeightM` set, the page works out how far back the visitor must stand to see the guide from feet to head while aiming at the poster (portrait, ~66° vertical FOV), and the scan hint tells them that distance. Larger posters are detected from further away; a lower poster centre shortens the distance needed.
 
+**Staying upright:** on phones, the guide's vertical comes from the orientation sensor (gravity), not from the
+poster's estimated tilt, so a curled poster or a steep viewing angle can't make it lean; the poster still sets where
+it stands and which way the wall faces. `model.position` and the floor drop are measured along true vertical.
+Without sensor data (desktop, `?mock`) the poster's up is used. iOS asks for motion-sensor permission when
+**Comenzar** is tapped. `?debug` shows how many degrees the sensor is correcting.
+
 **Facing the viewer:** `"faceCamera": true` in `model` turns the model around the vertical axis to face the phone.
 `rotationYDeg` then acts as a correction for models whose front isn't +Z.
 
