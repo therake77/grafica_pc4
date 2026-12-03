@@ -12,7 +12,6 @@ MOUNTS = {"wall"}  # "floor" / "tilted" to be added later
 REQUIRED_STOP_KEYS = {"id", "name", "targetIndex", "targetImage", "mount", "posterWidthM", "model"}
 REQUIRED_MODEL_KEYS = {"src", "heightM"}
 GESTURES = {"greet", "jump"}  # ACTIONS in static/js/actions.js
-DIALOG_LOCK = BASE_DIR / "tools" / "dialog-voices.lock.json"
 
 
 def png_size(path: Path) -> tuple[int, int]:
@@ -30,7 +29,7 @@ def check_dialog(stop: dict, sid: str) -> None:
         return
     if not isinstance(dialog, list):
         raise ValueError(f"stop {sid!r}: dialog must be a list of lines")
-    lock = json.loads(DIALOG_LOCK.read_text(encoding="utf-8")) if DIALOG_LOCK.exists() else {}
+    missing = []
     for idx, line in enumerate(dialog):
         if not isinstance(line, dict) or not isinstance(line.get("text"), str) or not line["text"].strip():
             raise ValueError(f"stop {sid!r}: dialog[{idx}] needs a non-empty \"text\"")
@@ -38,10 +37,11 @@ def check_dialog(stop: dict, sid: str) -> None:
             raise ValueError(f"stop {sid!r}: dialog[{idx}] gesture must be one of {sorted(GESTURES)}")
         # Must match dialogAudioPath() in static/js/dialog.js. A missing clip is not fatal: the page
         # shows the subtitle for its reading time instead.
-        rel = f"stops/{sid}/audio/dialog-{idx + 1:02d}.mp3"
-        speech = line.get("speech") or line["text"]
-        if not (STATIC_DIR / rel).exists() or lock.get(rel, {}).get("speech") != speech:
-            print(f"warning: static/{rel} is missing or out of date: run `uv run tools/dialog-voices.py`", file=sys.stderr)
+        line["hasAudio"] = (STATIC_DIR / f"stops/{sid}/audio/dialog-{idx + 1:02d}.mp3").exists()
+        if not line["hasAudio"]:
+            missing.append(f"dialog-{idx + 1:02d}.mp3")
+    if missing:
+        print(f"warning: static/stops/{sid}/audio/ lacks {', '.join(missing)}: subtitles only", file=sys.stderr)
 
 
 def load_config(path: Path) -> dict:

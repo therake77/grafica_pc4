@@ -476,7 +476,8 @@ async function start() {
         st.id,
         createDialogPlayer({
           lines: st.dialog,
-          audioSrc: (i) => asset(dialogAudioPath(st.id, i)),
+          // hasAudio: set by main.py from the files present; lines without one show as subtitles.
+          audioSrc: (i) => (st.dialog[i].hasAudio === false ? null : asset(dialogAudioPath(st.id, i))),
           onLine: (line) => {
             if (stop !== st) return;
             dialogText.textContent = line.text;

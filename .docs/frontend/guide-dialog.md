@@ -20,27 +20,37 @@ En `stops.json`, cada parada lleva:
 ```json
 "dialog": [
   { "text": "¡Hola! Soy tu guía en GEM." },
-  { "text": "Cada semana…", "speech": "Cada semana…" },
+  { "text": "Cada semana…" },
   { "text": "¡Te esperamos!", "gesture": "jump" }
 ]
 ```
 
-- `text`: subtítulo (y lo que se dice, salvo que haya `speech`).
-- `speech` (opcional): cómo pronunciarlo, p. ej. una sigla escrita fonéticamente, sin cambiar el subtítulo.
+- `text`: subtítulo; debe coincidir con lo que dice el audio de esa línea.
 - `gesture` (opcional): `greet` o `jump`, silencioso, al empezar la línea.
 - Breve: 3–4 líneas, 15–20 s en total (el visitante sostiene el celular en alto).
 
-`main.py` valida el formato al arrancar y avisa si algún clip falta o no coincide con el texto.
+`main.py` valida el formato al arrancar y avisa si falta el audio de alguna línea.
 
-## Generar las voces
+## Audios (ElevenLabs)
 
-```sh
-uv run tools/dialog-voices.py           # solo las líneas que cambiaron
-uv run tools/dialog-voices.py --force   # todas
+Se generan a mano en ElevenLabs, **un audio por línea** (no uno por parada: el subtítulo cambia al terminar cada clip y, si se pierde el póster por mucho tiempo, la línea se repite desde su inicio). Conviene esperar a los textos finales.
+
+Nombres, en el orden de las líneas de `stops.json`:
+
+```text
+static/stops/<id>/audio/dialog-01.mp3
+static/stops/<id>/audio/dialog-02.mp3
+…
 ```
 
-Usa Piper TTS offline con la voz `es_AR-daniela-high` (se descarga una vez en `~/.cache/piper-voices`) y `ffmpeg` para comprimir a MP3 mono de 64 kbps en `static/stops/<id>/audio/dialog-NN.mp3`. `tools/dialog-voices.lock.json` guarda qué dice cada clip; los clips de líneas eliminadas se borran.
+ElevenLabs descarga a 128 kbps estéreo; para que carguen rápido en el celular, pasarlos a MP3 mono de 64 kbps:
+
+```sh
+ffmpeg -i descarga.mp3 -ac 1 -b:a 64k -map_metadata -1 static/stops/gem/audio/dialog-01.mp3
+```
+
+Si se cambia el texto de una línea, hay que volver a generar su audio. Si se elimina una línea, renumerar los archivos que siguen.
 
 ## Licencia
 
-El dataset de la voz (OpenSLR 61) es CC BY-SA 4.0: el crédito está en la pantalla inicial (`templates/stop.html`) y en `README.md`.
+Con el plan gratuito, ElevenLabs exige atribución y no permite uso comercial: el crédito está en la pantalla inicial (`templates/stop.html`) y en `README.md`. Revisar sus términos vigentes antes de publicar.
