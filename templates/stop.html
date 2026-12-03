@@ -84,7 +84,10 @@
     <pre id="debug-readout" class="debug-readout" hidden></pre>
 
     <div id="calibration-panel" class="calibration-panel" hidden>
-      <div class="cal-title">Calibrar: <strong id="cal-stop"></strong></div>
+      <div class="cal-header">
+        <div class="cal-title">Calibrar: <strong id="cal-stop"></strong><span id="cal-summary" class="cal-summary"></span></div>
+        <button id="cal-toggle" class="cal-toggle" type="button" aria-expanded="true">Ocultar</button>
+      </div>
       <div class="cal-field">
         <span>Ancho de la imagen (cm)</span>
         <span class="cal-row">

@@ -26,7 +26,8 @@ uv run python main.py          # http://127.0.0.1:5000
 - `?calibrate`: **on-site calibration**. A panel sets the detected poster's printed image width and the height of
   its bottom edge above the floor (cm); the guide re-places itself live. Values are kept on that phone (only used
   with `?calibrate`); **Copiar valores** copies them as JSON to put into `stops.json` (`posterWidthM`,
-  `posterBottomHeightM`, in meters).
+  `posterBottomHeightM`, in meters). **Ocultar** folds the card into a small tab in the top-left corner (tap
+  **Mostrar** to reopen) so it does not cover the guide while you check its position.
 
 ### Testing on a phone
 
