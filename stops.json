@@ -98,8 +98,8 @@
       "targetIndex": 5,
       "targetImage": "stops/greic/target.png",
       "mount": "wall",
-      "posterWidthM": 0.812,
-      "posterBottomHeightM": 1.0,
+      "posterWidthM": 0.819,
+      "posterBottomHeightM": 0.9,
       "model": {
         "src": "models/misa/misa.glb",
         "heightM": 1.6,
