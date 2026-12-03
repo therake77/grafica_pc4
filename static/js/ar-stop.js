@@ -344,6 +344,12 @@ async function start() {
   const buildGuide = async (st) => {
     const gltf = await loadModel(st.model.src);
     const model = gltf.scene.clone(true);
+    // model.hideNodes: parts to drop before sizing, e.g. a figurine's display stand ("base").
+    for (const name of st.model.hideNodes ?? []) {
+      const node = model.getObjectByName(name);
+      if (node) node.removeFromParent();
+      else console.warn(`[ar] ${st.id}: hideNodes "${name}" not found in ${st.model.src}`);
+    }
     const stopAnchors = anchorEntries.filter((e) => e.stop === st).map((e) => e.anchor);
     const mounted = mountModel(stopAnchors, st, model);
     mounted.holder.removeFromParent(); // lives under stabilizedRoot while it is the current guide

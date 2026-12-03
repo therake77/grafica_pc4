@@ -123,6 +123,9 @@ Without sensor data (desktop, `?mock`) the poster's up is used. iOS asks for mot
 **Facing the viewer:** `"faceCamera": true` in `model` turns the model around the vertical axis to face the phone.
 `rotationYDeg` then acts as a correction for models whose front isn't +Z.
 
+`hideNodes` lists parts of the model to remove before it is sized, e.g. `["base"]` for a figurine's display stand,
+so `heightM` is the character's height and its feet touch the floor.
+
 `animation` is the exact clip name inside the glTF. If no clip has that name, the console lists the names that exist.
 
 ## Tracking settings (`stops.json` → `tracking`)
