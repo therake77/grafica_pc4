@@ -25,20 +25,14 @@
       },
       "character": "Ágil, moderna, ingeniosa y con mucha actitud gamer/dev, apasionada por el código y los retos.",
       "dialog": [
-        { "text": "¡Hola, mundo! ¡Qué alegría saludarte!" },
-        { "text": "Bienvenido a ACECOM, la Asociación Científica Especializada en Computación." },
-        { "text": "Somos una comunidad vibrante de estudiantes, investigadores, académicos y profesionales que vivimos y respiramos la computación en todas sus ramas." },
-        { "text": "Nuestro objetivo principal es impulsar la investigación, el desarrollo tecnológico y el emprendimiento para aportar tanto a nuestra querida UNI como a toda la sociedad." },
-        { "text": "¿Qué hacemos en el día a día? ¡No paramos!" },
-        { "text": "Desarrollamos proyectos profesionales reales, organizamos ponencias y talleres de primer nivel para seguir aprendiendo," },
-        { "text": "¡y nos encanta medir nuestras habilidades participando en competencias!" },
-        { "text": "Si te apasiona programar, innovar y llevar tus ideas al siguiente nivel, aquí vas a encontrar a tu equipo ideal." },
-        { "text": "¿Quieres compilar tu futuro con nosotros? ¡Excelente decisión!" },
-        { "text": "Al inicio de cada ciclo académico anunciamos nuestra convocatoria, dirigida a nuestras distintas áreas de interés para que postules a la que más te guste." },
-        { "text": "Como pertenecemos a la Facultad de Ciencias de la UNI, como miembros activos solo podemos aceptar a estudiantes de nuestra facultad." },
-        { "text": "¡Pero hey! Si estudias en otra facultad o institución y tienes ganas de trabajar juntos, ¡escríbenos igual!" },
-        { "text": "Siempre estamos felices de explorar alianzas y colaboraciones geniales." },
-        { "text": "¡Nos vemos en el próximo commit! ¡Chau, chau!", "gesture": "jump" }
+        { "text": "¡Hola, mundo! Bienvenido a ACECOM, la Asociación Científica Especializada en Computación." },
+        { "text": "Somos estudiantes, investigadores y profesionales apasionados por impulsar la investigación, la tecnología y el emprendimiento desde la UNI hacia la sociedad." },
+        { "text": "Desarrollamos proyectos profesionales reales, organizamos ponencias y talleres de primer nivel ¡y participamos en competencias!" },
+        { "text": "Si amas programar e innovar, ¡este es tu equipo!" },
+        { "text": "¿Quieres compilar tu futuro con nosotros? ¡Genial! Al inicio de cada ciclo anunciamos nuestra convocatoria por áreas de interés." },
+        { "text": "Como miembros activos solo podemos aceptar a estudiantes de la Facultad de Ciencias de la UNI, ¡pero hey!" },
+        { "text": "Si eres de otra facultad o institución, escríbenos igual para armar alianzas y colaboraciones." },
+        { "text": "¡Nos vemos en el próximo commit!", "gesture": "jump" }
       ]
     },
     {
@@ -59,20 +53,13 @@
       },
       "character": "Alegre, creativa, curiosa y muy entusiasta de las reacciones químicas y las historias de ciencia.",
       "dialog": [
-        { "text": "¡Hola, hola! ¡Qué gusto saludarte!" },
-        { "text": "Bienvenido a la Agrupación Estudiantil de Divulgación Científica – Isaac Asimov, ¡o simplemente AEDICI!" },
-        { "text": "Inspirados en el gran Isaac Asimov, somos un grupo súper dinámico de la Facultad de Ciencias" },
-        { "text": "apasionado por hacer que la ciencia —y especialmente la hermosa carrera de Química— sea cercana, atractiva y fascinante para todos." },
-        { "text": "Trabajamos de la mano con la Escuela Profesional de Química organizando conferencias, cursos, publicaciones especializadas y hasta la bienvenida para los cachimbos." },
-        { "text": "Además, nos encanta salir a visitar colegios, hacer recorridos guiados por los laboratorios de investigación" },
-        { "text": "y participar en ferias académicas para despertar nuevas vocaciones científicas en los más jóvenes." },
-        { "text": "¡Aquí mezclamos curiosidad y buena onda en cada proyecto!" },
-        { "text": "¿Te gustaría formar parte de esta fórmula perfecta? ¡Genial!" },
-        { "text": "Nosotros abrimos una convocatoria cada ciclo o gestión, así que estate muy atento a nuestros anuncios." },
-        { "text": "Participar con nosotros es súper activo y enriquecedor." },
-        { "text": "Puedes sumarte apoyando en la organización de talleres, haciendo demostraciones de experimentos increíbles o exponiendo algún tema de ciencia o química que te apasione." },
-        { "text": "Si tienes ganas de compartir lo que sabes y contagiar tu amor por la ciencia, ¡AEDICI te recibe con los brazos abiertos!" },
-        { "text": "¡Nos vemos en el lab!", "gesture": "jump" }
+        { "text": "¡Hola, hola! Bienvenido a AEDICI, la Agrupación Estudiantil de Divulgación Científica Isaac Asimov." },
+        { "text": "Somos un grupo dinámico de la Facultad de Ciencias dedicado a difundir la ciencia y la carrera de Química." },
+        { "text": "Organizamos charlas, cursos, la bienvenida de cachimbos, visitas guiadas a laboratorios" },
+        { "text": "¡y vamos a colegios y ferias para despertar vocaciones científicas! ¡Aquí mezclamos curiosidad y buena onda!" },
+        { "text": "¿Te gustaría formar parte de esta fórmula? ¡Genial! Abrimos convocatoria cada ciclo o gestión, así que estate muy atento." },
+        { "text": "Participar es súper activo: puedes sumarte organizando talleres, haciendo demostraciones de experimentos o exponiendo algún tema de ciencia o química que te apasione." },
+        { "text": "¡AEDICI te recibe con los brazos abiertos! ¡Nos vemos en el lab!", "gesture": "jump" }
       ]
     },
     {
@@ -92,21 +79,15 @@
         "hideNodes": ["base"]
       },
       "dialog": [
-        { "text": "¡Hola, viajero espacial! ¡Qué lindo tenerte por aquí!" },
-        { "text": "Bienvenido a la Asociación Estudiantil de Astronomía, aunque muchos nos recuerdan con cariño como el histórico Grupo Astronomía." },
-        { "text": "Somos una comunidad formada principalmente por estudiantes y egresados de Física de la UNI, guiados por nuestro profesor asesor," },
-        { "text": "¡y compartimos una misma obsesión: mirar hacia arriba y entender el universo!" },
-        { "text": "Nos encanta difundir la astronomía tanto teórica como experimental, apoyar en las actividades del Observatorio Astronómico OA-UNI" },
-        { "text": "y demostrar que el cosmos está al alcance de todos." },
-        { "text": "De hecho, muchos de nuestros exmiembros hoy son profesores en la facultad o investigadores en instituciones increíbles como el IGP, CONIDA y centros internacionales." },
-        { "text": "Si te emocionan los telescopios, las galaxias y descubrir los secretos del espacio, ¡aquí vas a brillar con luz propia!" },
-        { "text": "¿Te gustaría unirte a nuestra tripulación? ¡Es muy sencillo!" },
-        { "text": "Al inicio de cada periodo académico lanzamos nuestra convocatoria general." },
-        { "text": "Solo tienes que estar atento a los avisos en la facultad, nuestras redes sociales o nuestra página web." },
-        { "text": "Como estamos adscritos a la Facultad de Ciencias de la UNI, para ser miembro oficial necesitas ser estudiante o egresado de nuestra facultad." },
-        { "text": "¡Pero ojo! Si vienes de otra facultad o incluso de fuera de la universidad, eso no te detiene para nada:" },
-        { "text": "las puertas de nuestras charlas, observaciones y actividades de divulgación están súper abiertas para ti." },
-        { "text": "¡Te esperamos bajo las estrellas! ¡Nos vemos!", "gesture": "jump" }
+        { "text": "¡Hola, viajero espacial! Bienvenido a la Asociación Estudiantil de Astronomía." },
+        { "text": "Somos estudiantes y egresados de Física de la UNI que amamos explorar el cosmos, difundir la astronomía teórica y experimental," },
+        { "text": "¡y apoyar en el Observatorio Astronómico OA-UNI!" },
+        { "text": "Muchísimos exmiembros hoy investigan en el IGP, CONIDA y centros internacionales." },
+        { "text": "Si te emocionan las estrellas y los telescopios, ¡aquí vas a brillar con luz propia!" },
+        { "text": "¿Quieres unirte a nuestra tripulación? Al inicio de cada periodo lanzamos nuestra convocatoria general en redes, la web y la facultad." },
+        { "text": "Para ser miembro oficial debes ser estudiante o egresado de la Facultad de Ciencias de la UNI, ¡pero ojo!" },
+        { "text": "Si vienes de otro lado, igual puedes participar en todas nuestras actividades y observaciones." },
+        { "text": "¡Te esperamos bajo las estrellas!", "gesture": "jump" }
       ]
     },
     {
@@ -127,21 +108,15 @@
       },
       "character": "Intelectual pero súper dulce y relajada, amante de las charlas profundas, la tiza en la pizarra y los debates fascinantes.",
       "dialog": [
-        { "text": "¡Hola, hola! ¡Qué gusto que te acerques por aquí!" },
-        { "text": "Bienvenido al Grupo Estudiantil de Física Teórica, ¡el GEFT!" },
-        { "text": "Somos un espacio creado por y para estudiantes que sienten una fascinación especial por el lado teórico de la Física." },
-        { "text": "Nos encanta profundizar, cuestionar y descubrir temas nuevos más allá de lo convencional," },
-        { "text": "apoyándonos mutuamente tanto entre nosotros como con todo el público que quiera aprender." },
-        { "text": "Para lograrlo, armamos subgrupos de estudio según lo que más nos apasiona, organizamos seminarios súper interesantes con miembros e invitados," },
-        { "text": "¡y somos los anfitriones del gran workshop «Física Teórica en el Río Rímac»!" },
-        { "text": "Ya lleva 18 ediciones creciendo cada año en la UNI y conectando a estudiantes y académicos de distintas universidades." },
-        { "text": "¡Es el punto de encuentro perfecto para mentes curiosas!" },
-        { "text": "¿Te gustaría sumergirte en la teoría con nosotros? ¡Nos encantaría!" },
-        { "text": "Al inicio de cada ciclo académico abrimos nuestras convocatorias formando grupos de estudio." },
-        { "text": "Así, los postulantes pueden integrarse poco a poco a nuestra dinámica, compartir ideas y ser evaluados para convertirse en miembros oficiales." },
-        { "text": "Además, siempre puedes asistir a nuestras charlas, seminarios y eventos abiertos para conversar directamente con nosotros y conocer lo que hacemos." },
-        { "text": "¡Anímate a pasarte por alguna sesión, siempre hay espacio para una mente curiosa más!" },
-        { "text": "¡Hasta pronto!", "gesture": "jump" }
+        { "text": "¡Hola, hola! Bienvenido al Grupo Estudiantil de Física Teórica, ¡el GEFT!" },
+        { "text": "Somos estudiantes fascinados por el lado teórico de la Física que buscamos profundizar y compartir conocimientos." },
+        { "text": "Armamos subgrupos de estudio, organizamos seminarios" },
+        { "text": "¡y somos anfitriones del workshop «Física Teórica en el Río Rímac», que ya lleva 18 ediciones conectando a académicos y estudiantes!" },
+        { "text": "¡El punto perfecto para mentes curiosas!" },
+        { "text": "¿Te gustaría sumergirte en la teoría con nosotros?" },
+        { "text": "Al inicio de cada ciclo abrimos convocatorias creando grupos de estudio para que te integres a nuestra dinámica y seas evaluado para ser miembro oficial." },
+        { "text": "Además, siempre puedes venir a nuestras charlas y seminarios abiertos para conversar con nosotros." },
+        { "text": "¡Anímate a pasarte por alguna sesión! ¡Hasta pronto!", "gesture": "jump" }
       ]
     },
     {
@@ -162,25 +137,15 @@
       },
       "character": "Súper entusiasta, tierna y un poquito nerd pero muy cercana; ama los números y quiere contagiar esa emoción sin que nadie se intimide.",
       "dialog": [
-        { "text": "¡Hola, hola! ¡Qué alegría verte por aquí!" },
-        { "text": "Bienvenido al Grupo Estudiantil de Matemática, o como nos gusta decirle de cariño, ¡el GEM!" },
-        { "text": "Somos un grupo de estudiantes apasionados por los números y las ciencias que creemos que las matemáticas son mucho más que solo pizarras llenas de fórmulas;" },
-        { "text": "¡son un universo entero por descubrir!" },
-        { "text": "Nuestra misión es sacar la mate de las aulas y compartir su lado más genial con todos, dentro y fuera de la universidad." },
-        { "text": "Aquí nos encanta investigar, reforzar lo que vemos en clases y explorar ramas súper interesantes en las que te podrías especializar más adelante." },
-        { "text": "¿Y cómo lo hacemos? ¡Pues con un montón de actividades geniales!" },
-        { "text": "Organizamos Seminarios de Divulgación con profes y chicos de ciclos avanzados," },
-        { "text": "tenemos talleres y minicursos para aprender temas nuevos que no siempre se ven en la carrera," },
-        { "text": "¡e incluso realizamos la Jornada Universitaria de Matemática, donde mujeres matemáticas increíbles nos cuentan sus investigaciones y experiencias en la ciencia!" },
+        { "text": "¡Hola, hola! Bienvenido al Grupo Estudiantil de Matemática, ¡el GEM!" },
+        { "text": "Somos estudiantes apasionados por los números que buscamos sacar la mate de las aulas y compartirla con todos." },
+        { "text": "Nos encanta investigar y explorar nuevas ramas mediante Seminarios de Divulgación, talleres, minicursos" },
+        { "text": "¡y nuestra Jornada Universitaria de Matemática, donde destacadas investigadoras comparten sus experiencias en la ciencia!" },
         { "text": "Si te da curiosidad este mundo, ¡este es tu lugar!" },
-        { "text": "¿Te animas a darte una vuelta? ¡Súper!" },
-        { "text": "Te cuento que participar es facilísimo y no tienes que ser un genio de las ecuaciones para empezar." },
-        { "text": "Todos nuestros eventos, charlas y talleres son completamente libres y gratuitos." },
-        { "text": "Normalmente nos reunimos y organizamos actividades los jueves a las 2 de la tarde, así que puedes caer directo a escuchar y pasar un buen rato." },
-        { "text": "Y si ya te picó el bichito de la curiosidad y quieres ser miembro oficial del equipo," },
-        { "text": "solo tienes que acercarte a nuestro salón en el sótano del pabellón R1." },
-        { "text": "Ahí siempre estamos listos para recibirte, contarte los requisitos y darte la bienvenida." },
-        { "text": "¡Nos vemos el jueves, no faltes! ¡Chau, chau!", "gesture": "jump" }
+        { "text": "¿Te animas a venir? ¡Participar es facilísimo!" },
+        { "text": "Todos nuestros eventos y talleres son libres y gratuitos, y los organizamos generalmente los jueves a las 2 de la tarde." },
+        { "text": "Si quieres unirte oficialmente al equipo, solo acércate a nuestro salón en el sótano del pabellón R1 para contarte los requisitos." },
+        { "text": "¡Te esperamos el jueves, no faltes! ¡Chau, chau!", "gesture": "jump" }
       ]
     },
     {
@@ -201,22 +166,15 @@
       },
       "character": "Tech-savvy, ingeniosa, maker de corazón; le brillan los ojos hablando de robots, sensores y satélites.",
       "dialog": [
-        { "text": "¡Hola, qué tal! ¡Beep, boop! ¡Qué bueno verte conectado por aquí!" },
-        { "text": "Bienvenido a la Asociación Estudiantil de Instrumentación Científica, ¡conocidos por todos como GREIC!" },
-        { "text": "Si te encanta crear tecnología con tus propias manos, este es tu paraíso." },
-        { "text": "Nosotros exploramos y aplicamos la instrumentación científica combinando electrónica, mecánica y óptica" },
-        { "text": "para medir, modelar y controlar todo tipo de variables físicas, químicas y biológicas." },
-        { "text": "¡Hacemos de todo un poco!" },
-        { "text": "Desde robótica educativa y aplicada, automatización industrial e Internet de las Cosas con Inteligencia Artificial," },
-        { "text": "hasta óptica avanzada y tecnología aeroespacial diseñando pequeños satélites y sensores remotos." },
-        { "text": "Además, compartimos todo lo que creamos en ferias, talleres abiertos y videos educativos." },
-        { "text": "¡Transformamos ideas en innovación real!" },
-        { "text": "¿Listo para encender los motores y unirte a nosotros? ¡Súper!" },
-        { "text": "Al inicio de cada año académico lanzamos nuestra convocatoria general para todos los que quieran sumarse al equipo." },
-        { "text": "Para ser miembro oficial esperamos que seas estudiante o egresado de la UNI, ¡pero ojo!" },
-        { "text": "Si eres de otro lado o simplemente tienes muchísimas ganas de aprender, no te preocupes:" },
-        { "text": "esa afiliación no es un requisito excluyente para participar en nuestras actividades, talleres y eventos." },
-        { "text": "¡Ven a construir el futuro con nosotros! ¡Te esperamos!", "gesture": "jump" }
+        { "text": "¡Hola! ¡Beep, boop! Bienvenido a GREIC, la Asociación Estudiantil de Instrumentación Científica." },
+        { "text": "Combinamos electrónica, mecánica y óptica para medir y controlar variables físicas, químicas y biológicas." },
+        { "text": "Creamos proyectos de robótica, automatización, IoT con Inteligencia Artificial, óptica avanzada" },
+        { "text": "¡y hasta tecnología aeroespacial diseñando pequeños satélites!" },
+        { "text": "Además, compartimos todo en ferias y talleres abiertos. ¡Transformamos ideas en innovación!" },
+        { "text": "¿Listo para encender los motores y unirte? Al inicio de cada año académico lanzamos nuestra convocatoria general." },
+        { "text": "Para ser miembro oficial esperamos que seas estudiante o egresado de la UNI, ¡pero no te preocupes!" },
+        { "text": "Si eres de otro lado, igual tienes las puertas abiertas para participar en nuestras actividades y talleres." },
+        { "text": "¡Ven a construir el futuro con nosotros!", "gesture": "jump" }
       ]
     },
     {
@@ -237,23 +195,14 @@
       },
       "character": "Súper enérgica, juguetona, expresiva y amante de hacer experimentos locos que sorprendan a todos.",
       "dialog": [
-        { "text": "¡Holis, holis! ¡Cuidado que por aquí saltan chispas de emoción!" },
-        { "text": "¡Bienvenido a la Asociación Estudiantil de Física Recreativa, la AEFR-UNI!" },
-        { "text": "¿Quién dijo que la física es aburrida o pura pizarra? ¡Para nada!" },
-        { "text": "Nosotros nos encargamos de demostrar lo increíble que es la ciencia mediante experimentos súper divertidos y fáciles de entender" },
-        { "text": "sobre mecánica, fluidos, electromagnetismo, óptica ¡y muchísimo más!" },
-        { "text": "Nuestra misión es despertar la curiosidad científica y llevar la teoría de las aulas a la vida real." },
-        { "text": "Vamos a colegios dando talleres presenciales y virtuales, participamos en ferias científicas" },
-        { "text": "y, por supuesto, ¡le ponemos toda la magia a la Expociencia de la Facultad de Ciencias!" },
-        { "text": "Aquí no solo aprendes física, también desarrollas proyectos geniales en equipo y mejoras tus habilidades para exponer." },
-        { "text": "¡Es pura diversión con método científico!" },
-        { "text": "¿Quieres venir a experimentar con nosotros? ¡Yupi!" },
-        { "text": "Si eres alumno de la UNI y quieres postular para ser parte de Recreativa, solo tienes que escribirnos a nuestras redes sociales" },
-        { "text": "o venir directo a buscarnos a nuestro cuartel secreto: el salón R1 360." },
-        { "text": "Y si nos escuchas desde un colegio o estás organizando un evento y quieres que llevemos nuestros experimentos y talleres para sorprender a todos," },
-        { "text": "¡también escríbenos a nuestras redes o al número de contacto!" },
-        { "text": "Anímate a darte una vuelta por el 360, ¡te prometo que no te vas a aburrir!" },
-        { "text": "¡Chau, chau!", "gesture": "jump" }
+        { "text": "¡Holis, holis! Bienvenido a Física Recreativa, la AEFR-UNI." },
+        { "text": "Demostramos lo genial que es la ciencia con experimentos súper divertidos de mecánica, fluidos, electromagnetismo y óptica." },
+        { "text": "Llevamos talleres a colegios, vamos a ferias científicas ¡y le ponemos toda la magia a la Expociencia de la facultad!" },
+        { "text": "Aquí aplicas la teoría en proyectos reales y mejoras tus habilidades exponiendo. ¡Es pura diversión científica!" },
+        { "text": "¿Quieres experimentar con nosotros? ¡Yupi!" },
+        { "text": "Si eres alumno de la UNI y quieres postular, escríbenos a nuestras redes o búscanos directo en el salón R1 360." },
+        { "text": "Y si nos escuchas desde un colegio o evento y quieres que llevemos nuestros talleres y experimentos, ¡contáctanos por redes o teléfono!" },
+        { "text": "¡Date una vuelta por el 360! ¡Chau, chau!", "gesture": "jump" }
       ]
     }
   ]
