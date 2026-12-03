@@ -3,6 +3,8 @@ import { MindARThree } from 'mindar-image-three';
 import { loadGLTF } from './loader.js';
 import { faceCamera, mountModel } from './placement.js';
 import { mockWithImage } from './camera-mock.js';
+import { createFrameFilter } from './frame-filter.js';
+import { preferHdCamera, cameraControls } from './camera.js';
 
 const { stop, tracking, staticBase } = JSON.parse(
   document.getElementById('stop-config').textContent,
@@ -21,6 +23,8 @@ const mockZoomInBtn = document.getElementById('mock-zoom-in');
 const mockZoomOutBtn = document.getElementById('mock-zoom-out');
 const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
 const mockScaleValue = document.getElementById('mock-scale-value');
+const scanHint = document.getElementById('scan-hint');
+const torchToggleBtn = document.getElementById('torch-toggle');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -52,6 +56,10 @@ let userYaw = 0;
 let userPitch = 0;
 let mouseRotationEnabled = true;
 let lastPointer = null;
+
+if (!isMock) {
+  preferHdCamera();
+}
 
 if (isMock) {
   const parsed = parseFloat(mockParam);
@@ -153,8 +161,10 @@ async function start() {
   scene.add(sun);
 
   const gltf = await modelPromise;
-  const anchor = mindarThree.addAnchor(stop.targetIndex ?? 0);
-  const { holder } = mountModel(anchor, stop, gltf.scene);
+  const regions = stop.targetRegions ?? [[0, 0, 1, 1]];
+  const baseIndex = stop.targetIndex ?? 0;
+  const anchors = regions.map((_, i) => mindarThree.addAnchor(baseIndex + i));
+  const { roots, holder } = mountModel(anchors, stop, gltf.scene);
   const pitchPivot = new THREE.Group();
   const halfHeight = stop.model.heightM / 2;
   pitchPivot.position.y = halfHeight;
@@ -163,7 +173,9 @@ async function start() {
   holder.add(pitchPivot);
   const facing = stop.model.faceCamera === true;
   const facingOffset = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
-  let snapFacing = true; // turn instantly when the poster is (re)found, smoothly after that
+  let snapFacing = true;
+  let scanningSince = performance.now();
+  const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
 
   let mixer = null;
   if (stop.model.animation) {
@@ -177,22 +189,50 @@ async function start() {
     }
   }
 
-  // Hooks for later: appear effects, guide audio, subtitles.
-  anchor.onTargetFound = () => {
-    snapFacing = true;
-    console.info('[ar] target found', stop.id);
-    document.dispatchEvent(new CustomEvent('ar:target-found', { detail: stop }));
-  };
-  anchor.onTargetLost = () => {
-    console.info('[ar] target lost', stop.id);
-    document.dispatchEvent(new CustomEvent('ar:target-lost', { detail: stop }));
-  };
+  anchors.forEach((anchor, i) => {
+    anchor.onTargetFound = () => {
+      roots[i].add(holder);
+      snapFacing = true;
+      scanningSince = null;
+      scanHint.hidden = true;
+      console.info('[ar] target found', stop.id, i);
+      document.dispatchEvent(new CustomEvent('ar:target-found', { detail: { ...stop, regionIndex: i } }));
+    };
+    anchor.onTargetLost = () => {
+      if (!isAnyAnchorVisible()) {
+        scanningSince = performance.now();
+        console.info('[ar] target lost', stop.id);
+        document.dispatchEvent(new CustomEvent('ar:target-lost', { detail: stop }));
+      }
+    };
+  });
 
   await mindarThree.start();
+  const video = mindarThree.video;
+  const filter = createFrameFilter(video.videoWidth, video.videoHeight);
+  const loader = mindarThree.controller.inputLoader;
+  const load = loader.loadInput.bind(loader);
+  loader.loadInput = (input) => load(filter.process(input));
+
+  const track = video.srcObject?.getVideoTracks?.()[0];
+  const cam = !isMock && track ? cameraControls(track) : null;
+  let torchOn = false;
+  let exposureDimmed = false;
+  if (cam?.hasTorch) {
+    torchToggleBtn.addEventListener('click', () => {
+      torchOn = !torchOn;
+      cam.setTorch(torchOn).catch(() => {});
+      torchToggleBtn.setAttribute('aria-pressed', String(torchOn));
+      torchToggleBtn.setAttribute('aria-label', torchOn ? 'Desactivar linterna' : 'Activar linterna');
+    });
+  }
+
+  let lastHintCheck = 0;
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     mixer?.update(clock.getDelta());
-    if (facing && anchor.visible) {
+    const visible = isAnyAnchorVisible();
+    if (facing && visible) {
       faceCamera(holder, camera, facingOffset + userYaw, snapFacing ? 1 : 0.2);
       snapFacing = false;
     } else if (isMock) {
@@ -200,6 +240,24 @@ async function start() {
     }
     if (isMock) {
       pitchPivot.rotation.x = userPitch;
+    }
+    const now = performance.now();
+    if (!visible && scanningSince !== null && now - scanningSince > 3000 && now - lastHintCheck > 500) {
+      lastHintCheck = now;
+      const stats = filter.stats();
+      if (stats.mean < 0.15 || stats.gain > 2.5) {
+        scanHint.textContent = 'Poca luz: busca más iluminación o activa la linterna.';
+        if (cam?.hasTorch) torchToggleBtn.hidden = false;
+      } else if (stats.clipped > 0.2) {
+        scanHint.textContent = 'Hay reflejos: inclina el teléfono.';
+        if (cam && !exposureDimmed) {
+          exposureDimmed = true;
+          cam.dimExposure().catch(() => {});
+        }
+      } else {
+        scanHint.textContent = 'Acércate o aléjate hasta que el póster ocupe ~⅓ de la pantalla.';
+      }
+      scanHint.hidden = false;
     }
     renderer.render(scene, camera);
   });
