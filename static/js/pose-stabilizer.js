@@ -113,7 +113,10 @@ export function createPoseStabilizer({
       const remRot = quatAngle(targetQuat, curQuat);
       const remScale = Math.abs(targetScale.x - curScale.x) / unitsPerMeter;
 
-      if (!exceeds && remPosM < 1e-4 && remRot < 1e-4 && remScale < 1e-4) {
+      if (!exceeds && remPosM < 1e-3 && remRot < 2e-3 && remScale < 1e-3) {
+        curPos = { ...targetPos };
+        curQuat = { ...targetQuat };
+        curScale = { ...targetScale };
         return { position: { ...curPos }, quaternion: { ...curQuat }, scale: { ...curScale }, changed: false };
       }
 
