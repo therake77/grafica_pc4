@@ -12,6 +12,10 @@ frontend:
     files:
       - '**/*'
   customHeaders:
+    - pattern: '/static/**/audio/**'
+      headers:
+        - key: Cache-Control
+          value: 'public, max-age=31536000, immutable'
     - pattern: '/static/**'
       headers:
         - key: Cache-Control
