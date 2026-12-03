@@ -2,12 +2,12 @@
 
 ## Propósito
 
-En modo cámara real (`/stop/<id>` sin `?mock`), el botón **Capturar** permite congelar en cualquier momento el fotograma actual de la cámara sobre `#capture-canvas` y manipular al personaje en 3D sin depender de que el póster siga en cuadro. El mismo panel de controles (rotación izquierda/derecha, zoom `+`/`−`, arrastre táctil/mouse y acciones **Saludar** / **Saltar** con voz) se comparte con `?mock`.
+En modo cámara real (`/stop/<id>` sin `?mock`), el botón **Tomar foto** permite congelar en cualquier momento el fotograma actual de la cámara sobre `#capture-canvas` y manipular al personaje en 3D sin depender de que el póster siga en cuadro. El mismo panel de controles (rotación izquierda/derecha, zoom `+`/`−`, arrastre táctil/mouse y acciones **Saludar** / **Saltar** con voz) se comparte con `?mock`.
 
 ## Flujo y estados
 
 ```text
-Live camera ──[Capturar]──▶ Captured (tracked | centered) ──[Volver a cámara]──▶ Live camera
+Live camera ──[Tomar foto]──▶ Captured (tracked | centered) ──[Volver a cámara]──▶ Live camera
 ```
 
 1. **Con póster detectado (`tracked`)**:
