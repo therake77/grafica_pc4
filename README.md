@@ -32,7 +32,11 @@ main.py                 Flask routes + validation of stops.json at startup
 stops.json              every stop's configuration
 templates/stop.html     AR page (import map, start screen, config injected as JSON)
 templates/index.html    list of stops
-static/js/ar-stop.js    MindAR setup, model loading, animation, target found/lost events
+static/js/ar-stop.js    MindAR setup, capture/actions wiring, render loop
+static/js/capture.js    static capture session, fallback frustum pose, transform state
+static/js/actions.js    procedural poses (idle/greet/jump) + VOICEVOX audio
+static/js/frame-filter.js  adaptive low-light WebGL level filter for MindAR
+static/js/camera.js     720p camera constraints, torch, exposure helpers
 static/js/placement.js  poster coordinate system (meters) + model fitting
 static/js/loader.js     glTF loader (with meshopt decoder support)
 static/js/camera-mock.js  ?mock helper
@@ -121,6 +125,10 @@ from the original demo and is no longer used by any stop.
 ## Poster detection & image processing
 
 Print posters on **A3 matte paper** (`posterWidthM: 0.297`) with a solid white background to maximize range and avoid specular glare. Stops can optionally define `targetRegions` (normalized `[x, y, w, h]` sub-targets compiled in the same `.mind`) for occlusion tolerance; see [image-processing.md](.docs/frontend/image-processing.md) for the adaptive low-light filter, benchmark results, and recompilation steps.
+
+## Camera capture & interactive controls
+
+In real camera mode (`/stop/<id>`), **Capturar** freezes the current video frame (keeping the tracked pose if the poster is visible, or centering the character inside the camera frustum otherwise) and enables the unified transform and action controls (`+`/`−`, rotate left/right, touch/mouse drag, **Saludar**, **Saltar**, and **Volver a cámara**); see [camera-capture.md](.docs/frontend/camera-capture.md).
 
 ## Credits
 
