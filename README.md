@@ -23,6 +23,10 @@ uv run python main.py          # http://127.0.0.1:5000
 - `?debug`: shows the live camera→poster distance, where tracking was found and lost, and the distance needed to
   see the whole guide.
 - `/range-test`: measures each printed poster's real detection range on a phone (see below).
+- `?calibrate`: **on-site calibration**. A panel sets the detected poster's printed image width and the height of
+  its bottom edge above the floor (cm); the guide re-places itself live. Values are kept on that phone (only used
+  with `?calibrate`); **Copiar valores** copies them as JSON to put into `stops.json` (`posterWidthM`,
+  `posterBottomHeightM`, in meters).
 
 ### Testing on a phone
 

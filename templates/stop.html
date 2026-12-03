@@ -83,6 +83,30 @@
     <p id="scan-hint" class="scan-hint" aria-live="polite" hidden></p>
     <pre id="debug-readout" class="debug-readout" hidden></pre>
 
+    <div id="calibration-panel" class="calibration-panel" hidden>
+      <div class="cal-title">Calibrar: <strong id="cal-stop"></strong></div>
+      <div class="cal-field">
+        <span>Ancho de la imagen (cm)</span>
+        <span class="cal-row">
+          <button type="button" data-cal="w" data-step="-0.5" aria-label="Menos ancho">−</button>
+          <input id="cal-w" type="number" inputmode="decimal" step="0.1" min="5" max="300">
+          <button type="button" data-cal="w" data-step="0.5" aria-label="Más ancho">+</button>
+        </span>
+      </div>
+      <div class="cal-field">
+        <span>Del piso al borde inferior (cm)</span>
+        <span class="cal-row">
+          <button type="button" data-cal="h" data-step="-1" aria-label="Más bajo">−</button>
+          <input id="cal-h" type="number" inputmode="decimal" step="1" min="0" max="400">
+          <button type="button" data-cal="h" data-step="1" aria-label="Más alto">+</button>
+        </span>
+      </div>
+      <div class="cal-actions">
+        <button id="cal-copy" type="button">Copiar valores</button>
+        <button id="cal-reset" type="button">Restablecer</button>
+      </div>
+    </div>
+
     <div id="start-overlay" class="overlay">
       <h1>{{ heading }}</h1>
       <p id="start-description">Apunta la cámara a cualquier póster del recorrido y aparecerá su guía.</p>

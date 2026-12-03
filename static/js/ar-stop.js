@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
 import { loadGLTF } from './loader.js';
-import { faceCamera, mountModel } from './placement.js';
+import { faceCamera, layoutWallRoot, mountModel } from './placement.js';
+import { holderPosition } from './wall-layout.js';
 import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
@@ -60,6 +61,10 @@ const actionJumpBtn = document.getElementById('action-jump');
 const captureBtn = document.getElementById('capture-btn');
 const returnCameraBtn = document.getElementById('return-camera-btn');
 const stopTitle = document.getElementById('stop-title');
+const calPanel = document.getElementById('calibration-panel');
+const calStop = document.getElementById('cal-stop');
+const calW = document.getElementById('cal-w');
+const calH = document.getElementById('cal-h');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -79,6 +84,21 @@ const searchParams = new URLSearchParams(location.search);
 const mockParam = searchParams.get('mock');
 const isMock = mockParam !== null;
 const isDebug = searchParams.has('debug');
+
+/*
+ * ?calibrate: on-screen panel to set the detected poster's printed width and the height of its
+ * bottom edge, applied live. Values are kept on this phone (localStorage) and only used with
+ * ?calibrate; "Copiar valores" exports them to put into stops.json.
+ */
+const isCalibrating = searchParams.has('calibrate');
+const CALIBRATION_KEY = 'ar:calibration';
+const configured = new Map(stops.map((s) => [s.id, { w: s.posterWidthM, h: s.posterBottomHeightM }]));
+const calibration = isCalibrating ? JSON.parse(localStorage.getItem(CALIBRATION_KEY) || '{}') : {};
+for (const s of stops) {
+  const c = calibration[s.id];
+  if (c?.posterWidthM > 0) s.posterWidthM = c.posterWidthM;
+  if (c?.posterBottomHeightM >= 0) s.posterBottomHeightM = c.posterBottomHeightM;
+}
 // ?mock&poster=<id> picks which stop's poster is fed to MindAR instead of the camera. The guide
 // still starts as in the real app and switches only when that poster is detected.
 const mockStop = stops.find((s) => s.id === searchParams.get('poster')) ?? stop;
@@ -352,6 +372,9 @@ async function start() {
   let facingOffset;
   let snapFacing = true;
   let scanningSince = performance.now();
+  // False until a stop has been announced (a poster detected, or /stop/<id> / mock). Until then the
+  // starting guide is only a placeholder and must not be calibrated by mistake.
+  let stopShown = false;
 
   const actor = createActor(voices);
   const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
@@ -384,6 +407,7 @@ async function start() {
 
   window.addEventListener('keydown', (event) => {
     if (!startOverlay.hidden) return;
+    if (event.target?.closest?.('input')) return;
     if (isMock && (event.key === 'r' || event.key === 'R')) {
       setMouseRotation(!mouseRotationEnabled);
       return;
@@ -429,13 +453,85 @@ async function start() {
     poseStabilizer.reset();
     snapFacing = true;
     if (!quiet) {
+      stopShown = true;
       stopTitle.textContent = stop.name;
       document.title = stop.name;
       scanHint.hidden = true;
     }
     if (switching) staticVoice.onTargetLost(); // greet again at the new stop
+    if (isCalibrating) renderCalibration();
     console.info('[ar] guide shown', stop.id);
   };
+  // Re-places a built guide after its stop's poster size or height changed (live calibration).
+  const relayout = (st) => {
+    const g = readyGuides.get(st.id);
+    if (!g) return;
+    const regions = st.targetRegions ?? [[0, 0, 1, 1]];
+    g.roots.forEach((root, r) => layoutWallRoot(root, st, regions[r]));
+    g.defaultHolderPosition.set(...holderPosition(st));
+    if (g === guide && !captureState.isCaptured()) {
+      holder.position.copy(defaultHolderPosition);
+      poseStabilizer.reset();
+    }
+  };
+  const cm = (m) => Math.round(m * 1000) / 10;
+  function renderCalibration() {
+    calPanel.querySelectorAll('input, button[data-cal], #cal-reset').forEach((el) => {
+      el.disabled = !stopShown;
+    });
+    if (!stopShown) {
+      calStop.textContent = 'apunta a un póster';
+      calW.value = '';
+      calH.value = '';
+      return;
+    }
+    calStop.textContent = stop.name;
+    if (document.activeElement !== calW) calW.value = cm(stop.posterWidthM);
+    if (document.activeElement !== calH) calH.value = cm(stop.posterBottomHeightM ?? 0);
+  }
+  const setCalibration = (key, valueCm) => {
+    if (!stopShown || !Number.isFinite(valueCm)) return;
+    const st = stop;
+    if (key === 'w') st.posterWidthM = Math.min(300, Math.max(5, valueCm)) / 100;
+    else st.posterBottomHeightM = Math.min(400, Math.max(0, valueCm)) / 100;
+    calibration[st.id] = { posterWidthM: st.posterWidthM, posterBottomHeightM: st.posterBottomHeightM };
+    localStorage.setItem(CALIBRATION_KEY, JSON.stringify(calibration));
+    relayout(st);
+    renderCalibration();
+  };
+  if (isCalibrating) {
+    calPanel.querySelectorAll('button[data-cal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.cal;
+        const current = key === 'w' ? cm(stop.posterWidthM) : cm(stop.posterBottomHeightM ?? 0);
+        setCalibration(key, Math.round((current + Number(btn.dataset.step)) * 10) / 10);
+      });
+    });
+    calW.addEventListener('change', () => setCalibration('w', parseFloat(calW.value)));
+    calH.addEventListener('change', () => setCalibration('h', parseFloat(calH.value)));
+    document.getElementById('cal-reset').addEventListener('click', () => {
+      const orig = configured.get(stop.id);
+      stop.posterWidthM = orig.w;
+      stop.posterBottomHeightM = orig.h;
+      delete calibration[stop.id];
+      localStorage.setItem(CALIBRATION_KEY, JSON.stringify(calibration));
+      relayout(stop);
+      renderCalibration();
+    });
+    document.getElementById('cal-copy').addEventListener('click', async () => {
+      const text = JSON.stringify(calibration, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById('cal-copy').textContent = 'Copiado ✓';
+        setTimeout(() => (document.getElementById('cal-copy').textContent = 'Copiar valores'), 1500);
+      } catch {
+        window.prompt('Copia los valores:', text);
+      }
+    });
+    calPanel.hidden = false;
+    renderCalibration();
+  }
+
   // Some guide is always current (photo mode needs one even before any poster is seen).
   activate(await ensureGuide(stop), { quiet: !initialStop });
 
