@@ -1,6 +1,7 @@
 import json
 import os
 from pathlib import Path
+from typing import Optional
 
 from flask import Flask, abort, render_template
 
@@ -81,7 +82,7 @@ STOPS = {stop["id"]: stop for stop in CONFIG["stops"]}
 app = Flask(__name__, static_url_path=os.environ.get("STATIC_URL_PATH", "/static"))
 
 
-def render_scanner(initial_stop_id: str | None):
+def render_scanner(initial_stop_id: Optional[str]):
     """The AR scanner: recognizes any stop's poster and shows that stop's guide."""
     return render_template(
         "stop.html",
