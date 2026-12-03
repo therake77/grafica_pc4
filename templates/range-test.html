@@ -17,7 +17,7 @@
       }
     </script>
     <script type="application/json" id="range-config">
-      {{ {"manifest": manifest, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
+      {{ {"stops": stops, "targets": targets, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
     </script>
     <script type="module" src="{{ url_for('static', filename='js/range-test.js') }}"></script>
   </head>

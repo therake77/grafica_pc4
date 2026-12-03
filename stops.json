@@ -5,23 +5,112 @@
     "warmupTolerance": 5,
     "missTolerance": 10
   },
+  "targets": "stops/targets.mind",
   "stops": [
     {
       "id": "acecom",
       "name": "ACECOM",
-      "target": "stops/acecom/target.mind",
-      "targetImage": "stops/acecom/target.png",
       "targetIndex": 0,
+      "targetImage": "stops/acecom/target.png",
       "mount": "wall",
       "posterWidthM": 0.297,
       "posterBottomHeightM": 1.0,
-      "targetRegions": [
-        [0, 0, 1, 1],
-        [0, 0, 0.6, 1],
-        [0.4, 0, 0.6, 1],
-        [0, 0, 1, 0.6],
-        [0, 0.4, 1, 0.6]
-      ],
+      "model": {
+        "src": "models/cute-red/cute-red.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true
+      }
+    },
+    {
+      "id": "aedici",
+      "name": "AEDICI",
+      "targetIndex": 1,
+      "targetImage": "stops/aedici/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.297,
+      "posterBottomHeightM": 1.0,
+      "model": {
+        "src": "models/cute-red/cute-red.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true
+      }
+    },
+    {
+      "id": "astronomia",
+      "name": "Astronomía",
+      "targetIndex": 2,
+      "targetImage": "stops/astronomia/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.297,
+      "posterBottomHeightM": 1.0,
+      "model": {
+        "src": "models/cute-red/cute-red.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true
+      }
+    },
+    {
+      "id": "geft",
+      "name": "GEFT",
+      "targetIndex": 3,
+      "targetImage": "stops/geft/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.297,
+      "posterBottomHeightM": 1.0,
+      "model": {
+        "src": "models/cute-red/cute-red.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true
+      }
+    },
+    {
+      "id": "gem",
+      "name": "GEM",
+      "targetIndex": 4,
+      "targetImage": "stops/gem/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.297,
+      "posterBottomHeightM": 1.0,
+      "model": {
+        "src": "models/cute-red/cute-red.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true
+      }
+    },
+    {
+      "id": "greic",
+      "name": "GREIC",
+      "targetIndex": 5,
+      "targetImage": "stops/greic/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.297,
+      "posterBottomHeightM": 1.0,
+      "model": {
+        "src": "models/cute-red/cute-red.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true
+      }
+    },
+    {
+      "id": "recreativa",
+      "name": "Física Recreativa",
+      "targetIndex": 6,
+      "targetImage": "stops/recreativa/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.297,
+      "posterBottomHeightM": 1.0,
       "model": {
         "src": "models/cute-red/cute-red.glb",
         "heightM": 1.6,
