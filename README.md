@@ -121,3 +121,7 @@ from the original demo and is no longer used by any stop.
 ## Poster detection & image processing
 
 Print posters on **A3 matte paper** (`posterWidthM: 0.297`) with a solid white background to maximize range and avoid specular glare. Stops can optionally define `targetRegions` (normalized `[x, y, w, h]` sub-targets compiled in the same `.mind`) for occlusion tolerance; see [image-processing.md](.docs/frontend/image-processing.md) for the adaptive low-light filter, benchmark results, and recompilation steps.
+
+## Credits
+
+Character voice clips generated with `VOICEVOX:四国めたん` (see [waifu-actions.md](.docs/frontend/waifu-actions.md)).

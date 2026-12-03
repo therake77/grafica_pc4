@@ -5,11 +5,16 @@ import { faceCamera, mountModel } from './placement.js';
 import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
+import { createActor } from './actions.js';
 
 const { stop, tracking, staticBase } = JSON.parse(
   document.getElementById('stop-config').textContent,
 );
 const asset = (rel) => staticBase + rel;
+const voices = {
+  greet: new Audio(asset('audio/waifu/greet.mp3')),
+  jump: new Audio(asset('audio/waifu/jump.mp3')),
+};
 
 const startOverlay = document.getElementById('start-overlay');
 const startDescription = document.getElementById('start-description');
@@ -25,6 +30,9 @@ const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
 const mockScaleValue = document.getElementById('mock-scale-value');
 const scanHint = document.getElementById('scan-hint');
 const torchToggleBtn = document.getElementById('torch-toggle');
+const actionControls = document.getElementById('action-controls');
+const actionGreetBtn = document.getElementById('action-greet');
+const actionJumpBtn = document.getElementById('action-jump');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -170,12 +178,28 @@ async function start() {
   pitchPivot.position.y = halfHeight;
   gltf.scene.position.y -= halfHeight;
   pitchPivot.add(gltf.scene);
-  holder.add(pitchPivot);
+  const motion = new THREE.Group();
+  motion.add(pitchPivot);
+  holder.add(motion);
+  const actor = createActor(voices);
+  const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
+  const act = (name) => isAnyAnchorVisible() && actor.play(name);
+  actionGreetBtn.addEventListener('click', () => act('greet'));
+  actionJumpBtn.addEventListener('click', () => act('jump'));
+  if (isMock) {
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 's' || event.key === 'S') {
+        act('greet');
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        act('jump');
+      }
+    });
+  }
   const facing = stop.model.faceCamera === true;
   const facingOffset = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
   let snapFacing = true;
   let scanningSince = performance.now();
-  const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
 
   let mixer = null;
   if (stop.model.animation) {
@@ -230,7 +254,12 @@ async function start() {
   let lastHintCheck = 0;
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
-    mixer?.update(clock.getDelta());
+    const dt = clock.getDelta();
+    mixer?.update(dt);
+    const p = actor.update(dt, clock.elapsedTime, stop.model.heightM);
+    const side = 1 / Math.sqrt(p.squash);
+    motion.position.y = p.y;
+    motion.scale.set(side, p.squash, side);
     const visible = isAnyAnchorVisible();
     if (facing && visible) {
       faceCamera(holder, camera, facingOffset + userYaw, snapFacing ? 1 : 0.2);
@@ -238,9 +267,7 @@ async function start() {
     } else if (isMock) {
       holder.rotation.y = facingOffset + userYaw;
     }
-    if (isMock) {
-      pitchPivot.rotation.x = userPitch;
-    }
+    pitchPivot.rotation.set((isMock ? userPitch : 0) + p.bow, 0, p.sway);
     const now = performance.now();
     if (!visible && scanningSince !== null && now - scanningSince > 3000 && now - lastHintCheck > 500) {
       lastHintCheck = now;
@@ -266,6 +293,7 @@ async function start() {
 // The camera must be started from a user tap (iOS), which also unlocks audio for later.
 startButton.addEventListener('click', () => {
   startOverlay.hidden = true;
+  actionControls.hidden = false;
   if (isMock) {
     mockControls.hidden = false;
     mockHint.hidden = false;
