@@ -41,7 +41,8 @@ def check_dialog(stop: dict, sid: str) -> None:
         if not line["hasAudio"]:
             missing.append(f"dialog-{idx + 1:02d}.mp3")
     if missing:
-        print(f"warning: static/stops/{sid}/audio/ lacks {', '.join(missing)}: subtitles only", file=sys.stderr)
+        which = "none of its" if len(missing) == len(dialog) else ", ".join(missing) + " of its"
+        print(f"warning: static/stops/{sid}/audio/ has {which} {len(dialog)} dialog clips: subtitles only", file=sys.stderr)
 
 
 def load_config(path: Path) -> dict:

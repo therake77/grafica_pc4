@@ -48,6 +48,7 @@ static/js/range-test.js /range-test
 static/js/capture.js    static capture session, fallback frustum pose, transform state
 static/js/actions.js    procedural poses (idle/greet/jump) + VOICEVOX audio
 static/js/dialog.js     per-stop guide dialog (one clip per line, subtitles, pause on tracking loss)
+tools/dialog-sheet.py   writes the ElevenLabs recording sheet (.docs/frontend/dialog-lines.md) from stops.json
 static/js/frame-filter.js  adaptive low-light WebGL level filter for MindAR
 static/js/camera.js     720p camera constraints, torch, exposure helpers
 static/js/placement.js  poster coordinate system (meters) + model fitting
