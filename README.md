@@ -47,6 +47,8 @@ static/js/framing.js    distance needed to see the whole guide; camera→poster 
 static/js/range-test.js /range-test
 static/js/capture.js    static capture session, fallback frustum pose, transform state
 static/js/actions.js    procedural poses (idle/greet/jump) + VOICEVOX audio
+static/js/dialog.js     per-stop guide dialog (one clip per line, subtitles, pause on tracking loss)
+tools/dialog-voices.py  generates the dialog clips from stops.json with Piper TTS
 static/js/frame-filter.js  adaptive low-light WebGL level filter for MindAR
 static/js/camera.js     720p camera constraints, torch, exposure helpers
 static/js/placement.js  poster coordinate system (meters) + model fitting
@@ -165,3 +167,4 @@ In real camera mode (`/stop/<id>`), **Tomar foto** freezes the current video fra
 ## Credits
 
 Character voice clips generated with `VOICEVOX:四国めたん` (see [waifu-actions.md](.docs/frontend/waifu-actions.md)).
+Dialog clips generated with Piper TTS, voice `es_AR-daniela-high` (dataset OpenSLR 61, CC BY-SA 4.0; see [guide-dialog.md](.docs/frontend/guide-dialog.md)).

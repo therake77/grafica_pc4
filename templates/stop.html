@@ -63,15 +63,23 @@
     </div>
 
     <div id="bottom-dock" class="bottom-dock" hidden>
+      <div id="dialog-box" class="dialog-box" hidden>
+        <p id="dialog-text" class="dialog-text" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="dialog-skip" type="button">Omitir</button>
+          <button id="dialog-next" type="button">Siguiente ›</button>
+        </div>
+      </div>
       <div id="action-controls" class="action-controls" role="toolbar" aria-label="Acciones del personaje" hidden>
         <button id="action-greet" type="button">Saludar</button>
         <button id="action-jump" type="button">Saltar</button>
+        <button id="action-replay" type="button" hidden>Escuchar otra vez</button>
       </div>
       <button id="capture-btn" class="capture-btn" type="button" hidden>Tomar foto</button>
       <button id="return-camera-btn" class="return-camera-btn" type="button" hidden>Volver a cámara</button>
     </div>
 
-    <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse, botones o flechas: rotar · R: pausar mouse · P: siguiente póster · S: saludar · Espacio: saltar</p>
+    <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse, botones o flechas: rotar · R: pausar mouse · P: siguiente póster · S: saludar · Espacio: saltar · N: siguiente línea</p>
 
     <button id="torch-toggle" class="torch-toggle" type="button" aria-pressed="false" aria-label="Activar linterna" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -120,10 +128,11 @@
           <li><strong>Rotar modelo:</strong> mueve el mouse, usa los botones de giro o las flechas (<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>).</li>
           <li><strong>Pausar rotación con mouse:</strong> pulsa el icono de mouse o la tecla <kbd>R</kbd> (las flechas, botones y zoom siguen activos).</li>
           <li><strong>Acciones:</strong> <kbd>S</kbd> saludar · <kbd>Espacio</kbd> saltar (o los botones de abajo).</li>
+          <li><strong>Diálogo:</strong> <kbd>N</kbd> pasa a la siguiente línea.</li>
         </ul>
       </div>
       <button id="start-button" type="button">Comenzar</button>
-      <p class="voice-credit">Voz: VOICEVOX:四国めたん</p>
+      <p class="voice-credit">Voz: VOICEVOX:四国めたん · Piper «daniela» (OpenSLR 61, CC BY-SA 4.0)</p>
     </div>
 
     <div id="error-box" class="overlay" hidden>

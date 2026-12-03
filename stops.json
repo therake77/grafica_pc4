@@ -22,7 +22,12 @@
         "rotationYDeg": 0,
         "faceCamera": true,
         "hideNodes": ["base"]
-      }
+      },
+      "dialog": [
+        { "text": "¡Hola! Soy tu guía en ACECOM." },
+        { "text": "En este póster encontrarás qué hacemos y cómo puedes participar." },
+        { "text": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!", "gesture": "jump" }
+      ]
     },
     {
       "id": "aedici",
@@ -39,7 +44,12 @@
         "rotationYDeg": 0,
         "faceCamera": true,
         "hideNodes": ["base"]
-      }
+      },
+      "dialog": [
+        { "text": "¡Hola! Soy tu guía en AEDICI." },
+        { "text": "En este póster encontrarás qué hacemos y cómo puedes participar." },
+        { "text": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!", "gesture": "jump" }
+      ]
     },
     {
       "id": "astronomia",
@@ -56,7 +66,12 @@
         "rotationYDeg": 0,
         "faceCamera": true,
         "hideNodes": ["base"]
-      }
+      },
+      "dialog": [
+        { "text": "¡Hola! Soy tu guía en Astronomía." },
+        { "text": "En este póster encontrarás qué hacemos y cómo puedes participar." },
+        { "text": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!", "gesture": "jump" }
+      ]
     },
     {
       "id": "geft",
@@ -73,7 +88,12 @@
         "rotationYDeg": 0,
         "faceCamera": true,
         "hideNodes": ["base"]
-      }
+      },
+      "dialog": [
+        { "text": "¡Hola! Soy tu guía en GEFT." },
+        { "text": "En este póster encontrarás qué hacemos y cómo puedes participar." },
+        { "text": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!", "gesture": "jump" }
+      ]
     },
     {
       "id": "gem",
@@ -90,7 +110,12 @@
         "rotationYDeg": 0,
         "faceCamera": true,
         "hideNodes": ["base"]
-      }
+      },
+      "dialog": [
+        { "text": "¡Hola! Soy tu guía en GEM." },
+        { "text": "En este póster encontrarás qué hacemos y cómo puedes participar." },
+        { "text": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!", "gesture": "jump" }
+      ]
     },
     {
       "id": "greic",
@@ -107,7 +132,12 @@
         "rotationYDeg": 0,
         "faceCamera": true,
         "hideNodes": ["base"]
-      }
+      },
+      "dialog": [
+        { "text": "¡Hola! Soy tu guía en GREIC." },
+        { "text": "En este póster encontrarás qué hacemos y cómo puedes participar." },
+        { "text": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!", "gesture": "jump" }
+      ]
     },
     {
       "id": "recreativa",
@@ -124,7 +154,12 @@
         "rotationYDeg": 0,
         "faceCamera": true,
         "hideNodes": ["base"]
-      }
+      },
+      "dialog": [
+        { "text": "¡Hola! Soy tu guía en Física Recreativa." },
+        { "text": "En este póster encontrarás qué hacemos y cómo puedes participar." },
+        { "text": "Si te interesa, acércate y conversa con nosotros. ¡Te esperamos!", "gesture": "jump" }
+      ]
     }
   ]
 }

@@ -9,13 +9,18 @@ export const ACTIONS = {
   jump: { duration: 0.9 },
 };
 
-export function pose(name, t, elapsed, heightM) {
+export function pose(name, t, elapsed, heightM, { talking = false } = {}) {
   const p = {
     y: 0,
     squash: 1 + 0.015 * Math.sin((TAU * elapsed) / 2.5),
     bow: 0,
     sway: 0.03 * Math.sin((TAU * elapsed) / 4),
   };
+  if (talking && !name) {
+    // Speaking: a quick, small bounce and a livelier sway, so a static model looks like it talks.
+    p.squash += 0.012 * Math.abs(Math.sin(TAU * 2.2 * elapsed));
+    p.sway += 0.02 * Math.sin((TAU * elapsed) / 1.3);
+  }
   if (name === 'greet') {
     p.bow = 0.45 * (smooth(0, 0.4, t) - smooth(0.8, 1.4, t));
   } else if (name === 'jump') {
@@ -34,17 +39,20 @@ export function createActor(voices) {
   let current = null;
   let t = 0;
   return {
-    play(name) {
+    // silent: the gesture only (dialog lines bring their own voice).
+    play(name, { silent = false } = {}) {
       if (current || !ACTIONS[name]) return false;
       current = name;
       t = 0;
-      voices[name].currentTime = 0;
-      voices[name].play().catch(() => {});
+      if (!silent) {
+        voices[name].currentTime = 0;
+        voices[name].play().catch(() => {});
+      }
       return true;
     },
-    update(dt, elapsed, heightM) {
+    update(dt, elapsed, heightM, opts) {
       if (current && (t += dt) >= ACTIONS[current].duration) current = null;
-      return pose(current, t, elapsed, heightM);
+      return pose(current, t, elapsed, heightM, opts);
     },
   };
 }
