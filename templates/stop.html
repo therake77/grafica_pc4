@@ -1,10 +1,12 @@
 <!doctype html>
+{%- set initial = stops | selectattr("id", "equalto", initial_stop_id) | first if initial_stop_id else None -%}
+{%- set heading = initial.name if initial else "Recorrido AR" %}
 <html lang="es">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" href="data:,">
-    <title>{{ stop.name }}</title>
+    <title>{{ heading }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
     <script type="importmap">
       {
@@ -16,7 +18,7 @@
       }
     </script>
     <script type="application/json" id="stop-config">
-      {{ {"stop": stop, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
+      {{ {"stops": stops, "targets": targets, "initialStopId": initial_stop_id, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
     </script>
     <script type="module" src="{{ url_for('static', filename='js/ar-stop.js') }}"></script>
   </head>
@@ -25,7 +27,7 @@
       <canvas id="capture-canvas" hidden></canvas>
     </div>
 
-    <header id="stop-title">{{ stop.name }}</header>
+    <header id="stop-title">{{ heading }}</header>
 
     <div id="mock-controls" class="mock-controls" role="toolbar" aria-label="Controles de transformación" hidden>
       <button id="mock-zoom-in" type="button" aria-label="Agrandar">
@@ -82,8 +84,8 @@
     <pre id="debug-readout" class="debug-readout" hidden></pre>
 
     <div id="start-overlay" class="overlay">
-      <h1>{{ stop.name }}</h1>
-      <p id="start-description">Apunta la cámara al póster de esta parada.</p>
+      <h1>{{ heading }}</h1>
+      <p id="start-description">Apunta la cámara a cualquier póster del recorrido y aparecerá su guía.</p>
       <div id="mock-instructions" class="mock-instructions" hidden>
         <h2>Controles del modo prueba</h2>
         <ul>

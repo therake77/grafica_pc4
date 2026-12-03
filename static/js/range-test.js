@@ -1,7 +1,7 @@
 /*
  * Real-world detection range test (/range-test).
  *
- * Loads the shared multi-poster target file with the same camera and image pipeline as
+ * Loads the shared multi-poster target file (stops.json "targets") with the same camera and image pipeline as
  * the AR page (1080p request, dual-pass + unsharp filter, stops.json tracking settings)
  * and records, per poster, the camera distance where it was first detected and where
  * it was lost. Distances are measured in poster widths and shown in meters using the
@@ -12,8 +12,10 @@ import { MindARThree } from 'mindar-image-three';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera } from './camera.js';
 
-const { manifest, tracking, staticBase } = JSON.parse(document.getElementById('range-config').textContent);
-const targets = manifest.targets;
+const config = JSON.parse(document.getElementById('range-config').textContent);
+const { tracking, staticBase } = config;
+// One row per stop, ordered by its index in the shared target file.
+const targets = [...config.stops].sort((a, b) => a.targetIndex - b.targetIndex);
 
 const el = (id) => document.getElementById(id);
 const live = el('rt-live');
@@ -112,11 +114,11 @@ async function start() {
   preferHdCamera();
   const mindar = new MindARThree({
     container: el('ar-container'),
-    imageTargetSrc: staticBase + manifest.mind,
+    imageTargetSrc: staticBase + config.targets,
     maxTrack: 1,
     ...tracking,
   });
-  const anchors = targets.map((_, i) => mindar.addAnchor(i));
+  const anchors = targets.map((t) => mindar.addAnchor(t.targetIndex));
   const justFound = new Set();
   anchors.forEach((a, i) => {
     a.onTargetFound = () => justFound.add(i);

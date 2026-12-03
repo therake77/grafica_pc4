@@ -18,9 +18,13 @@ import {
   syncCaptureCanvasLayout,
 } from './capture.js';
 
-const { stop, tracking, staticBase } = JSON.parse(
+const { stops, targets, initialStopId, tracking, staticBase } = JSON.parse(
   document.getElementById('stop-config').textContent,
 );
+// /stop/<id> (old QR links) starts loading that stop's guide first; / starts with none.
+const initialStop = stops.find((s) => s.id === initialStopId) ?? null;
+// The stop whose guide is on screen (or was last). Switches when another stop's poster is detected.
+let stop = initialStop ?? stops[0];
 const asset = (rel) => staticBase + rel;
 const voices = {
   greet: new Audio(asset('audio/waifu/greet.mp3')),
@@ -55,6 +59,7 @@ const actionGreetBtn = document.getElementById('action-greet');
 const actionJumpBtn = document.getElementById('action-jump');
 const captureBtn = document.getElementById('capture-btn');
 const returnCameraBtn = document.getElementById('return-camera-btn');
+const stopTitle = document.getElementById('stop-title');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -74,10 +79,15 @@ const searchParams = new URLSearchParams(location.search);
 const mockParam = searchParams.get('mock');
 const isMock = mockParam !== null;
 const isDebug = searchParams.has('debug');
-const viewDistanceM = recommendedViewDistanceM(stop);
-const framingHint = viewDistanceM
-  ? `Párate a unos ${formatMeters(viewDistanceM)} del póster y apúntalo con el teléfono vertical.`
-  : 'Apunta al póster con el teléfono vertical.';
+// ?mock&poster=<id> picks which stop's poster is fed to MindAR instead of the camera. The guide
+// still starts as in the real app and switches only when that poster is detected.
+const mockStop = stops.find((s) => s.id === searchParams.get('poster')) ?? stop;
+const framingHint = () => {
+  const d = recommendedViewDistanceM(stop);
+  return d
+    ? `Párate a unos ${formatMeters(d)} del póster y apúntalo con el teléfono vertical.`
+    : 'Apunta al póster con el teléfono vertical.';
+};
 
 const captureState = createCaptureState();
 const captureTransform = createTransformState({ scale: 1.0 });
@@ -130,7 +140,7 @@ if (!isMock) {
   });
   const initialScale = mockTransform.get().scale;
   syncMockUrl(initialScale);
-  mockController = mockWithImage(asset(stop.targetImage), initialScale);
+  mockController = mockWithImage(asset(mockStop.targetImage), initialScale);
   startDescription.textContent = 'Vista de prueba en escritorio sobre póster simulado.';
   mockInstructions.hidden = false;
   mockRotateToggleBtn.hidden = false;
@@ -218,13 +228,18 @@ const stopDrag = (event) => {
 arContainer.addEventListener('pointerup', stopDrag);
 arContainer.addEventListener('pointercancel', stopDrag);
 
-const modelPromise = loadGLTF(asset(stop.model.src));
-modelPromise.catch(() => {});
+// One download per model file, shared by every stop that uses it.
+const modelCache = new Map();
+const loadModel = (src) => {
+  if (!modelCache.has(src)) modelCache.set(src, loadGLTF(asset(src)));
+  return modelCache.get(src);
+};
+loadModel(stop.model.src).catch(() => {});
 
 async function start() {
   const mindarThree = new MindARThree({
     container: arContainer,
-    imageTargetSrc: asset(stop.target),
+    imageTargetSrc: asset(targets),
     maxTrack: 1,
     ...tracking,
   });
@@ -236,16 +251,19 @@ async function start() {
   sun.position.set(-0.5, 1, 1);
   scene.add(sun);
 
-  const gltf = await modelPromise;
-  const regions = stop.targetRegions ?? [[0, 0, 1, 1]];
-  const baseIndex = stop.targetIndex ?? 0;
-  const anchors = regions.map((_, i) => mindarThree.addAnchor(baseIndex + i));
-  const { roots, holder } = mountModel(anchors, stop, gltf.scene);
-  const defaultHolderPosition = holder.position.clone();
+  // Every stop's poster lives in the one shared .mind: stop.targetIndex (+ region offset).
+  const anchorEntries = stops.flatMap((st) =>
+    (st.targetRegions ?? [[0, 0, 1, 1]]).map((_, region) => ({
+      stop: st,
+      region,
+      anchor: mindarThree.addAnchor(st.targetIndex + region),
+    })),
+  );
+  const anchors = anchorEntries.map((e) => e.anchor);
+
   const stabilizedRoot = new THREE.Group();
   stabilizedRoot.visible = false;
   scene.add(stabilizedRoot);
-  stabilizedRoot.add(holder);
   const poseStabilizer = createPoseStabilizer({
     posDeadzoneM: 0.004,
     rotDeadzoneRad: (1.0 * Math.PI) / 180,
@@ -257,14 +275,83 @@ async function start() {
   const rawQuat = new THREE.Quaternion();
   const rawScale = new THREE.Vector3();
 
-  const pitchPivot = new THREE.Group();
-  const halfHeight = stop.model.heightM / 2;
-  pitchPivot.position.y = halfHeight;
-  gltf.scene.position.y -= halfHeight;
-  pitchPivot.add(gltf.scene);
-  const motion = new THREE.Group();
-  motion.add(pitchPivot);
-  holder.add(motion);
+  /*
+   * A guide = one stop's model, fitted and placed for that stop's poster. Built the first
+   * time its poster is seen (or up front for the starting stop), then kept.
+   * Models are cloned from the shared glTF; skinned models would need SkeletonUtils.clone.
+   */
+  const buildGuide = async (st) => {
+    const gltf = await loadModel(st.model.src);
+    const model = gltf.scene.clone(true);
+    const stopAnchors = anchorEntries.filter((e) => e.stop === st).map((e) => e.anchor);
+    const mounted = mountModel(stopAnchors, st, model);
+    mounted.holder.removeFromParent(); // lives under stabilizedRoot while it is the current guide
+
+    const pivot = new THREE.Group();
+    const half = st.model.heightM / 2;
+    pivot.position.y = half;
+    model.position.y -= half;
+    pivot.add(model);
+    const motionGroup = new THREE.Group();
+    motionGroup.add(pivot);
+    mounted.holder.add(motionGroup);
+
+    let guideMixer = null;
+    if (st.model.animation) {
+      const clip = THREE.AnimationClip.findByName(gltf.animations, st.model.animation);
+      if (clip) {
+        guideMixer = new THREE.AnimationMixer(model);
+        guideMixer.clipAction(clip).play();
+      } else {
+        console.warn(
+          `[ar] ${st.id}: animation "${st.model.animation}" not found; available:`,
+          gltf.animations.map((a) => a.name),
+        );
+      }
+    }
+    return {
+      stop: st,
+      roots: mounted.roots,
+      holder: mounted.holder,
+      defaultHolderPosition: mounted.holder.position.clone(),
+      pitchPivot: pivot,
+      motion: motionGroup,
+      mixer: guideMixer,
+      facing: st.model.faceCamera === true,
+      facingOffset: THREE.MathUtils.degToRad(st.model.rotationYDeg ?? 0),
+    };
+  };
+  const guidePromises = new Map();
+  const readyGuides = new Map();
+  const failedGuides = new Set();
+  const ensureGuide = (st) => {
+    if (!guidePromises.has(st.id)) {
+      const promise = buildGuide(st).then((g) => {
+        readyGuides.set(st.id, g);
+        console.info('[ar] guide ready', st.id);
+        return g;
+      });
+      promise.catch((err) => {
+        failedGuides.add(st.id);
+        console.error('[ar] guide failed', st.id, err);
+      });
+      guidePromises.set(st.id, promise);
+    }
+    return guidePromises.get(st.id);
+  };
+
+  // The current guide's parts. activate() points them at another stop's guide.
+  let guide = null;
+  let roots;
+  let holder;
+  let defaultHolderPosition;
+  let pitchPivot;
+  let motion;
+  let mixer;
+  let facing;
+  let facingOffset;
+  let snapFacing = true;
+  let scanningSince = performance.now();
 
   const actor = createActor(voices);
   const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
@@ -327,26 +414,32 @@ async function start() {
     }
   });
 
-  const facing = stop.model.faceCamera === true;
-  const facingOffset = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
-  let snapFacing = true;
-  let scanningSince = performance.now();
-
-  let mixer = null;
-  if (stop.model.animation) {
-    const clip = THREE.AnimationClip.findByName(gltf.animations, stop.model.animation);
-    if (clip) {
-      mixer = new THREE.AnimationMixer(gltf.scene);
-      mixer.clipAction(clip).play();
-    } else {
-      console.warn(
-        `[ar] animation "${stop.model.animation}" not found; available:`,
-        gltf.animations.map((a) => a.name),
-      );
+  const activate = (next, { quiet = false } = {}) => {
+    if (guide === next) return;
+    const switching = guide !== null;
+    if (guide) guide.holder.removeFromParent();
+    guide = next;
+    ({ stop } = next);
+    ({ roots, holder, defaultHolderPosition, pitchPivot, motion, mixer, facing, facingOffset } = next);
+    holder.position.copy(defaultHolderPosition);
+    holder.scale.setScalar(1);
+    holder.rotation.y = facingOffset;
+    pitchPivot.rotation.set(0, 0, 0);
+    stabilizedRoot.add(holder);
+    poseStabilizer.reset();
+    snapFacing = true;
+    if (!quiet) {
+      stopTitle.textContent = stop.name;
+      document.title = stop.name;
+      scanHint.hidden = true;
     }
-  }
+    if (switching) staticVoice.onTargetLost(); // greet again at the new stop
+    console.info('[ar] guide shown', stop.id);
+  };
+  // Some guide is always current (photo mode needs one even before any poster is seen).
+  activate(await ensureGuide(stop), { quiet: !initialStop });
 
-  anchors.forEach((anchor, i) => {
+  anchorEntries.forEach(({ anchor, stop: st, region }) => {
     anchor.onTargetFound = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
       if (!stabilizedRoot.visible) poseStabilizer.reset();
@@ -354,8 +447,9 @@ async function start() {
       scanningSince = null;
       scanHint.hidden = true;
       actionControls.hidden = false;
-      console.info('[ar] target found', stop.id, i);
-      document.dispatchEvent(new CustomEvent('ar:target-found', { detail: { ...stop, regionIndex: i } }));
+      ensureGuide(st).catch(() => {});
+      console.info('[ar] target found', st.id, region);
+      document.dispatchEvent(new CustomEvent('ar:target-found', { detail: { ...st, regionIndex: region } }));
     };
     anchor.onTargetLost = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
@@ -365,8 +459,8 @@ async function start() {
         staticVoice.onTargetLost();
         scanningSince = performance.now();
         actionControls.hidden = true;
-        console.info('[ar] target lost', stop.id);
-        document.dispatchEvent(new CustomEvent('ar:target-lost', { detail: stop }));
+        console.info('[ar] target lost', st.id);
+        document.dispatchEvent(new CustomEvent('ar:target-lost', { detail: st }));
       }
     };
   });
@@ -466,8 +560,10 @@ async function start() {
     if (!freezeVideoFrame(video, captureCanvas, arContainer)) return;
 
     const activeIdx = anchors.findIndex((a) => a.visible);
-    const tracked = activeIdx !== -1;
-    captureState.capture({ tracked, regionIndex: tracked ? activeIdx : 0 });
+    // Tracked only if the visible poster's guide is the one on screen (not still loading).
+    const tracked = activeIdx !== -1 && anchorEntries[activeIdx].stop === stop;
+    const region = tracked ? anchorEntries[activeIdx].region : 0;
+    captureState.capture({ tracked, regionIndex: region });
 
     document.body.classList.add('is-captured');
     loopSettlePromise = waitForLoopStop();
@@ -480,7 +576,7 @@ async function start() {
     scene.add(frozenRoot);
 
     if (tracked) {
-      const sourceRoot = stabilizedRoot.visible ? stabilizedRoot : roots[activeIdx];
+      const sourceRoot = stabilizedRoot.visible ? stabilizedRoot : roots[region];
       sourceRoot.updateMatrixWorld(true);
       sourceRoot.matrixWorld.decompose(frozenRoot.position, frozenRoot.quaternion, frozenRoot.scale);
       stabilizedRoot.visible = false;
@@ -596,7 +692,7 @@ async function start() {
       `póster: ${f(range.now)}`,
       `detectado a: ${f(range.found)} · perdido a: ${f(range.lost)}`,
       `rango visto: ${f(range.max ? range.min : null)} – ${f(range.max || null)}`,
-      `guía completo desde: ${f(viewDistanceM)}`,
+      `parada: ${stop.id} · guía completo desde: ${f(recommendedViewDistanceM(stop))}`,
     ].join('\n');
   };
   if (isDebug) debugReadout.hidden = false;
@@ -631,10 +727,26 @@ async function start() {
     }
 
     const activeIdx = anchors.findIndex((a) => a.visible);
-    const visible = activeIdx !== -1;
+    let visible = false;
+    let activeRoot = null;
+    if (activeIdx !== -1) {
+      const entry = anchorEntries[activeIdx];
+      const ready = readyGuides.get(entry.stop.id);
+      if (ready) {
+        activate(ready);
+        activeRoot = roots[entry.region];
+        visible = true;
+      } else {
+        ensureGuide(entry.stop).catch(() => {});
+        scanHint.textContent = failedGuides.has(entry.stop.id)
+          ? 'No se pudo cargar el guía de esta parada.'
+          : `Cargando guía de ${entry.stop.name}…`;
+        scanHint.hidden = false;
+      }
+    }
     if (visible) {
-      roots[activeIdx].updateMatrixWorld(true);
-      roots[activeIdx].matrixWorld.decompose(rawPos, rawQuat, rawScale);
+      activeRoot.updateMatrixWorld(true);
+      activeRoot.matrixWorld.decompose(rawPos, rawQuat, rawScale);
       const next = poseStabilizer.update(rawPos, rawQuat, rawScale, dt);
       stabilizedRoot.position.set(next.position.x, next.position.y, next.position.z);
       stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
@@ -691,7 +803,7 @@ async function start() {
               cam.dimExposure().catch(() => {});
             }
           } else {
-            scanHint.textContent = framingHint;
+            scanHint.textContent = framingHint();
           }
           scanHint.hidden = false;
         }
