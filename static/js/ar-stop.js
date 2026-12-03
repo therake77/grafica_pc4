@@ -317,7 +317,8 @@ async function start() {
    * rate instead of trailing behind the tracker.
    */
   const gyroAllowed = searchParams.get('gyro') !== '0';
-  // How old a camera frame already is when the tracker reads it (?latency=<ms> to tune on a phone).
+  // How old a camera frame is, both when the tracker reads it and when it is on screen
+  // (?latency=<ms> to tune on a phone).
   const cameraLatencyMs = Number(searchParams.get('latency') ?? 40);
   // MindAR's own filter, while the gyroscope path is on: light, since the smoothing happens later.
   const GYRO_MINDAR_FILTER = { minCutOff: 0.005, beta: 0.1 };
@@ -1110,8 +1111,10 @@ async function start() {
       stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
       stabilizedRoot.scale.set(next.scale.x, next.scale.y, next.scale.z);
       if (useWorld) {
-        // Back into the camera's frame with where the phone points now.
-        qNowInv.fromArray(gravity.orientationAt(performance.now())).invert();
+        // Back into the camera's frame with where the phone pointed when the frame on screen was taken
+        // (the video is ~cameraLatencyMs old). Using "now" would put the guide ahead of the image and
+        // make her shake against the poster when the hand trembles.
+        qNowInv.fromArray(gravity.orientationAt(performance.now() - cameraLatencyMs)).invert();
         stabilizedRoot.position.applyQuaternion(qNowInv);
         stabilizedRoot.quaternion.premultiply(qNowInv);
       }
