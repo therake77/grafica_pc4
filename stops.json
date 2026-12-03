@@ -81,8 +81,8 @@
       "targetIndex": 4,
       "targetImage": "stops/gem/target.png",
       "mount": "wall",
-      "posterWidthM": 0.697,
-      "posterBottomHeightM": 1.05,
+      "posterWidthM": 0.812,
+      "posterBottomHeightM": 0.97,
       "model": {
         "src": "models/mikasa/mikasa.glb",
         "heightM": 1.6,
