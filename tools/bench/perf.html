@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Client Render & Jitter Profiler</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #111; color: #eee; padding: 16px; }
+      table { border-collapse: collapse; width: 100%; max-width: 1100px; margin-top: 12px; }
+      th, td { border: 1px solid #333; padding: 6px 10px; text-align: left; font-variant-numeric: tabular-nums; }
+      th { background: #1f1f1f; }
+      #stage { width: 390px; height: 844px; position: fixed; right: 12px; bottom: 12px; opacity: 0.2; pointer-events: none; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/static/libs/three/three.module.min.js",
+          "three/addons/": "/static/libs/three/addons/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <h1 id="status">Running client profiler...</h1>
+    <div id="env"></div>
+    <div id="output"></div>
+    <div id="stage"></div>
+    <script type="module">
+      import * as THREE from 'three';
+      import { Controller } from '/static/libs/mindar/mindar-image.prod.js';
+      import { loadGLTF } from '/static/js/loader.js';
+      import { createFrameThrottle, createPoseStabilizer } from '/static/js/pose-stabilizer.js';
+      import { createActor } from '/static/js/actions.js';
+
+      const W = 960;
+      const H = 540;
+      const VIEW_W = 390;
+      const VIEW_H = 844;
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return () => {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function loadImage(url) {
+        return new Promise((resolve, reject) => {
+          const img = new Image();
+          img.onload = () => resolve(img);
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+
+      function drawPosterFrame(canvas, logo, dx, dy, angleRad, noiseRng) {
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#808080';
+        ctx.fillRect(0, 0, W, H);
+        const aspect = logo.naturalHeight / logo.naturalWidth;
+        const pw = 240;
+        const ph = pw * aspect;
+        ctx.save();
+        ctx.translate(W / 2 + dx, H / 2 + dy);
+        ctx.rotate(angleRad);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+        ctx.drawImage(logo, -pw / 2, -ph / 2, pw, ph);
+        ctx.restore();
+        const img = ctx.getImageData(0, 0, W, H);
+        const d = img.data;
+        for (let i = 0; i < d.length; i += 16) {
+          const n = (noiseRng() - 0.5) * 10;
+          d[i] = Math.max(0, Math.min(255, d[i] + n));
+          d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+          d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n));
+        }
+        ctx.putImageData(img, 0, 0);
+      }
+
+      function getWebGLInfo(renderer) {
+        const gl = renderer.getContext();
+        const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        const vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+        const card = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        const isSoftware = /swiftshader|llvmpipe|software|mesa offscreen/i.test(String(card));
+        return { vendor, renderer: card, mode: isSoftware ? 'CPU (Software WebGL)' : 'Hardware GPU' };
+      }
+
+      async function runProfile(cfg, logo, mindBuffer, gltfScene) {
+        const stage = document.getElementById('stage');
+        stage.innerHTML = '';
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(cfg.dpr);
+        renderer.setSize(VIEW_W, VIEW_H, false);
+        stage.appendChild(renderer.domElement);
+        const gl = renderer.getContext();
+        const webglInfo = getWebGLInfo(renderer);
+
+        const scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight(0xffffff, 0xbbbbff, 2));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+        sun.position.set(-0.5, 1, 1);
+        scene.add(sun);
+
+        const camera = new THREE.PerspectiveCamera(45, VIEW_W / VIEW_H, 0.01, 10000);
+        camera.position.set(0, 0, 0);
+
+        const modelClone = gltfScene.clone(true);
+        const root = new THREE.Group();
+        root.add(modelClone);
+        scene.add(root);
+
+        const controller = new Controller({
+          inputWidth: W,
+          inputHeight: H,
+          maxTrack: 1,
+          filterMinCF: cfg.filterMinCF,
+          filterBeta: cfg.filterBeta,
+        });
+        const { dimensions } = controller.addImageTargetsFromBuffer(mindBuffer);
+        const [markerW, markerH] = dimensions[0];
+        const postMatrix = new THREE.Matrix4().compose(
+          new THREE.Vector3(markerW / 2, markerW / 2 + (markerH - markerW) / 2, 0),
+          new THREE.Quaternion(),
+          new THREE.Vector3(markerW, markerW, markerW),
+        );
+        const wallScale = new THREE.Matrix4().makeScale(1 / 0.297, 1 / 0.297, 1 / 0.297);
+        const postToMeters = postMatrix.clone().multiply(wallScale);
+
+        const oneEuro = (() => {
+          let xPrev = null;
+          let dxPrev = null;
+          let tPrev = null;
+          const alpha = (te, cutoff) => {
+            const tau = 1 / (2 * Math.PI * cutoff);
+            return 1 / (1 + tau / te);
+          };
+          return (tMs, arr) => {
+            if (!xPrev) {
+              xPrev = arr.slice();
+              dxPrev = new Array(arr.length).fill(0);
+              tPrev = tMs;
+              return xPrev.slice();
+            }
+            const te = Math.max((tMs - tPrev) / 1000, 1 / 240);
+            tPrev = tMs;
+            const ad = alpha(te, 1.0);
+            const out = new Array(arr.length);
+            for (let i = 0; i < arr.length; i++) {
+              const dx = (arr[i] - xPrev[i]) / te;
+              const edx = dxPrev[i] + ad * (dx - dxPrev[i]);
+              dxPrev[i] = edx;
+              const cutoff = cfg.filterMinCF + cfg.filterBeta * Math.abs(edx);
+              const a = alpha(te, cutoff);
+              const x = xPrev[i] + a * (arr[i] - xPrev[i]);
+              xPrev[i] = x;
+              out[i] = x;
+            }
+            return out;
+          };
+        })();
+
+        const projArr = controller.getProjectionMatrix();
+        camera.projectionMatrix.fromArray(projArr);
+
+        const frameCanvas = document.createElement('canvas');
+        frameCanvas.width = W;
+        frameCanvas.height = H;
+        const rng = mulberry32(4242);
+
+        drawPosterFrame(frameCanvas, logo, 0, 0, 0, rng);
+        const initT = controller.inputLoader.loadInput(frameCanvas);
+        const { featurePoints } = controller.cropDetector.detect(initT);
+        const matchRes = await controller._workerMatch(featurePoints, [0, 1, 2, 3, 4]);
+        initT.dispose();
+
+        let mv = matchRes.modelViewTransform;
+        const targetIdx = matchRes.targetIndex >= 0 ? matchRes.targetIndex : 0;
+        const stabilizer = cfg.useStabilizer
+          ? createPoseStabilizer({
+              posDeadzoneM: 0.004,
+              rotDeadzoneRad: (1.0 * Math.PI) / 180,
+              scaleDeadzoneRel: 0.015,
+              lerpAlpha: 0.22,
+              slerpAlpha: 0.22,
+            })
+          : null;
+        const renderThrottle = cfg.targetFps ? createFrameThrottle(cfg.targetFps) : null;
+        const trackIntervalMs = cfg.trackHz ? 1000 / cfg.trackHz : 0;
+        const actor = createActor({});
+
+        const rawMatrix = new THREE.Matrix4();
+        const rawPos = new THREE.Vector3();
+        const rawQuat = new THREE.Quaternion();
+        const rawScale = new THREE.Vector3();
+        const prevQuat = new THREE.Quaternion();
+
+        const stationaryMs = 4000;
+        const startMs = performance.now();
+        let lastTrackMs = -Infinity;
+        let lastRenderMs = startMs;
+        let renderCount = 0;
+        let renderMsTotal = 0;
+        let trackCount = 0;
+        let trackMsTotal = 0;
+        const posSamples = [];
+        const rotSamplesDeg = [];
+        let lastAcceptedQuat = null;
+        let scaleRef = 1;
+
+        while (performance.now() - startMs < stationaryMs) {
+          const now = performance.now();
+          if (now - lastTrackMs >= trackIntervalMs) {
+            lastTrackMs = now;
+            const dx = (rng() - 0.5) * 1.6;
+            const dy = (rng() - 0.5) * 1.6;
+            const ang = ((rng() - 0.5) * 0.6 * Math.PI) / 180;
+            drawPosterFrame(frameCanvas, logo, dx, dy, ang, rng);
+
+            const t0 = performance.now();
+            const inp = controller.inputLoader.loadInput(frameCanvas);
+            const nextMv = await controller._trackAndUpdate(inp, mv, targetIdx);
+            inp.dispose();
+            trackMsTotal += performance.now() - t0;
+            trackCount += 1;
+            if (nextMv) {
+              mv = nextMv;
+              const glMat = oneEuro(performance.now(), controller.getWorldMatrix(mv, targetIdx));
+              rawMatrix.fromArray(glMat).multiply(postToMeters);
+              rawMatrix.decompose(rawPos, rawQuat, rawScale);
+              scaleRef = Math.max(Math.abs(rawScale.x), 1e-6);
+            }
+          }
+
+          const rNow = performance.now();
+          if (!renderThrottle || renderThrottle.shouldRun(rNow)) {
+            const dt = (rNow - lastRenderMs) / 1000;
+            lastRenderMs = rNow;
+            const p = actor.update(dt, (rNow - startMs) / 1000, 1.6);
+            modelClone.position.y = p.y;
+
+            if (stabilizer) {
+              const st = stabilizer.update(rawPos, rawQuat, rawScale, dt);
+              root.position.set(st.position.x, st.position.y, st.position.z);
+              root.quaternion.set(st.quaternion.x, st.quaternion.y, st.quaternion.z, st.quaternion.w);
+              root.scale.set(st.scale.x, st.scale.y, st.scale.z);
+            } else {
+              root.position.copy(rawPos);
+              root.quaternion.copy(rawQuat);
+              root.scale.copy(rawScale);
+            }
+
+            const r0 = performance.now();
+            renderer.render(scene, camera);
+            gl.finish();
+            renderMsTotal += performance.now() - r0;
+            renderCount += 1;
+
+            posSamples.push(root.position.clone());
+            if (lastAcceptedQuat) {
+              const dot = Math.min(1, Math.abs(lastAcceptedQuat.dot(root.quaternion)));
+              rotSamplesDeg.push((2 * Math.acos(dot) * 180) / Math.PI);
+            } else {
+              lastAcceptedQuat = root.quaternion.clone();
+            }
+          }
+
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+
+        const elapsedS = (performance.now() - startMs) / 1000;
+        const meanPos = new THREE.Vector3();
+        posSamples.forEach((v) => meanPos.add(v));
+        if (posSamples.length) meanPos.divideScalar(posSamples.length);
+        let sqSum = 0;
+        let maxJumpMm = 0;
+        for (let i = 0; i < posSamples.length; i++) {
+          const distMm = (posSamples[i].distanceTo(meanPos) / scaleRef) * 1000;
+          sqSum += distMm * distMm;
+          if (i > 0) {
+            const jMm = (posSamples[i].distanceTo(posSamples[i - 1]) / scaleRef) * 1000;
+            if (jMm > maxJumpMm) maxJumpMm = jMm;
+          }
+        }
+        const posRmsMm = posSamples.length ? Math.sqrt(sqSum / posSamples.length) : 0;
+        const rotRmsDeg = rotSamplesDeg.length
+          ? Math.sqrt(rotSamplesDeg.reduce((a, x) => a + x * x, 0) / rotSamplesDeg.length)
+          : 0;
+
+        let emptyRenders = 0;
+        const emptyStart = performance.now();
+        let clearedOnce = false;
+        while (performance.now() - emptyStart < 1500) {
+          const eNow = performance.now();
+          if (!renderThrottle || renderThrottle.shouldRun(eNow)) {
+            if (cfg.skipEmptyRender) {
+              if (!clearedOnce) {
+                renderer.clear();
+                clearedOnce = true;
+              }
+            } else {
+              renderer.render(scene, camera);
+              gl.finish();
+              emptyRenders += 1;
+            }
+          }
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+        const emptyS = (performance.now() - emptyStart) / 1000;
+
+        const rendersPerSec = renderCount / elapsedS;
+        const avgRenderMs = renderCount ? renderMsTotal / renderCount : 0;
+        const renderLoadMsPerSec = renderMsTotal / elapsedS;
+        const trackCallsPerSec = trackCount / elapsedS;
+        const avgTrackMs = trackCount ? trackMsTotal / trackCount : 0;
+        const trackLoadMsPerSec = trackMsTotal / elapsedS;
+
+        controller.dispose();
+        renderer.dispose();
+
+        return {
+          id: cfg.id,
+          webgl: webglInfo,
+          dpr: cfg.dpr,
+          posRmsMm: Number(posRmsMm.toFixed(3)),
+          rotRmsDeg: Number(rotRmsDeg.toFixed(3)),
+          maxJumpMm: Number(maxJumpMm.toFixed(3)),
+          rendersPerSec: Number(rendersPerSec.toFixed(1)),
+          emptyRendersPerSec: Number((emptyRenders / emptyS).toFixed(1)),
+          avgRenderMs: Number(avgRenderMs.toFixed(2)),
+          renderLoadMsPerSec: Number(renderLoadMsPerSec.toFixed(1)),
+          trackCallsPerSec: Number(trackCallsPerSec.toFixed(1)),
+          avgTrackMs: Number(avgTrackMs.toFixed(2)),
+          trackLoadMsPerSec: Number(trackLoadMsPerSec.toFixed(1)),
+          totalClientMsPerSec: Number((renderLoadMsPerSec + trackLoadMsPerSec).toFixed(1)),
+        };
+      }
+
+      async function main() {
+        const logo = await loadImage('/static/stops/acecom/target.png');
+        const mindBuffer = await (await fetch('/static/stops/acecom/target.mind')).arrayBuffer();
+        const gltf = await loadGLTF('/static/models/cute-red/cute-red.glb');
+
+        const configs = [
+          {
+            id: 'before_baseline',
+            dpr: 2.5,
+            filterMinCF: 0.0001,
+            filterBeta: 10,
+            useStabilizer: false,
+            targetFps: 0,
+            trackHz: 0,
+            skipEmptyRender: false,
+          },
+          {
+            id: 'after_optimized',
+            dpr: 1.5,
+            filterMinCF: 0.0001,
+            filterBeta: 0.001,
+            useStabilizer: true,
+            targetFps: 30,
+            trackHz: 15,
+            skipEmptyRender: true,
+          },
+        ];
+
+        const results = [];
+        for (const cfg of configs) {
+          document.getElementById('status').textContent = `Profiling ${cfg.id}...`;
+          results.push(await runProfile(cfg, logo, mindBuffer, gltf.scene));
+        }
+
+        const winfo = results[0].webgl;
+        document.getElementById('env').textContent = `Renderer: ${winfo.renderer} | Mode: ${winfo.mode}`;
+        const out = document.getElementById('output');
+        out.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Config</th>
+                <th>DPR</th>
+                <th>Pos RMS (mm)</th>
+                <th>Rot RMS (deg)</th>
+                <th>Max Jump (mm)</th>
+                <th>Render FPS</th>
+                <th>Empty FPS</th>
+                <th>Render ms/s</th>
+                <th>Track Hz</th>
+                <th>Track ms/s</th>
+                <th>Total ms/s</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${results.map((r) => `
+                <tr>
+                  <td>${r.id}</td>
+                  <td>${r.dpr}</td>
+                  <td>${r.posRmsMm}</td>
+                  <td>${r.rotRmsDeg}</td>
+                  <td>${r.maxJumpMm}</td>
+                  <td>${r.rendersPerSec}</td>
+                  <td>${r.emptyRendersPerSec}</td>
+                  <td>${r.renderLoadMsPerSec}</td>
+                  <td>${r.trackCallsPerSec}</td>
+                  <td>${r.trackLoadMsPerSec}</td>
+                  <td>${r.totalClientMsPerSec}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+        document.getElementById('status').textContent = 'Done';
+        window.PERF = { results, done: true };
+      }
+
+      main().catch((err) => {
+        console.error(err);
+        document.getElementById('status').textContent = `Error: ${err.message}`;
+        window.PERF = { error: String(err), done: true };
+      });
+    </script>
+  </body>
+</html>
