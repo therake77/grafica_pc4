@@ -107,6 +107,7 @@ for (const s of stops) {
 // ?mock&poster=<id> picks which stop's poster is fed to MindAR instead of the camera. The guide
 // still starts as in the real app and switches only when that poster is detected.
 const mockStop = stops.find((s) => s.id === searchParams.get('poster')) ?? stop;
+let mockPosterIndex = stops.indexOf(mockStop);
 const framingHint = () => {
   const d = recommendedViewDistanceM(stop);
   return d
@@ -459,6 +460,14 @@ async function start() {
     if (event.target?.closest?.('input')) return;
     if (isMock && (event.key === 'r' || event.key === 'R')) {
       setMouseRotation(!mouseRotationEnabled);
+      return;
+    }
+    if (isMock && (event.key === 'p' || event.key === 'P')) {
+      // Next stop's poster in front of the simulated camera.
+      mockPosterIndex = (mockPosterIndex + 1) % stops.length;
+      const next = stops[mockPosterIndex];
+      mockController.setImage(asset(next.targetImage)).catch(showError);
+      console.info('[ar] mock poster', next.id);
       return;
     }
     if (event.key === 's' || event.key === 'S') {
@@ -910,8 +919,17 @@ async function start() {
       }
     }
     if (visible) {
-      activeRoot.updateMatrixWorld(true);
+      // Recompute from MindAR's current anchor matrix: matrixWorld is otherwise only refreshed when
+      // a frame is drawn, and while a poster is lost MindAR sets its anchor to an all-zero matrix.
+      // Reading that stale zero matrix gave scale 0 and a NaN rotation, which stuck in the stabilizer
+      // and hid the guide when returning to a stop seen before.
+      activeRoot.updateWorldMatrix(true, false);
       activeRoot.matrixWorld.decompose(rawPos, rawQuat, rawScale);
+      const poseUsable =
+        rawScale.x > 1e-9 && Number.isFinite(rawQuat.x + rawQuat.y + rawQuat.z + rawQuat.w + rawPos.x + rawPos.y + rawPos.z);
+      if (!poseUsable) visible = false;
+    }
+    if (visible) {
       const next = poseStabilizer.update(rawPos, rawQuat, rawScale, dt);
       stabilizedRoot.position.set(next.position.x, next.position.y, next.position.z);
       stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
@@ -920,7 +938,7 @@ async function start() {
       stabilizedRoot.visible = true;
       staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
       const d = isDebug ? posterDistanceM(rawPos, rawScale.x) : null;
-      // The anchor's matrix can still be empty on the first frame after detection: skip that frame.
+      // Distances under 5 cm are not real readings: skip them.
       if (d != null && d > 0.05) {
         if (range.now == null) range.found = d;
         range.now = d;

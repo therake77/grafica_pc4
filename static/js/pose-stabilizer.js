@@ -74,6 +74,15 @@ export function createPoseStabilizer({
       curScale = null;
     },
     update(pos, quat, scale, dt = 1 / 30) {
+      // A degenerate pose (e.g. MindAR's all-zero "lost" matrix: scale 0, NaN rotation) would poison
+      // the smoothed state for good. Ignore it and keep the last good pose.
+      const usable =
+        [pos.x, pos.y, pos.z, quat.x, quat.y, quat.z, quat.w, scale.x, scale.y, scale.z].every(Number.isFinite) &&
+        Math.abs(scale.x) > 1e-9;
+      if (!usable) {
+        if (!initialized) return { position: { ...pos }, quaternion: { ...quat }, scale: { ...scale }, changed: false };
+        return { position: { ...curPos }, quaternion: { ...curQuat }, scale: { ...curScale }, changed: false };
+      }
       if (!initialized) {
         initialized = true;
         targetPos = { x: pos.x, y: pos.y, z: pos.z };

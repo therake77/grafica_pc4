@@ -72,3 +72,29 @@ test('createFrameThrottle enforces target FPS interval', () => {
   throttle.reset();
   assert.equal(throttle.shouldRun(69), true);
 });
+
+test('pose stabilizer ignores degenerate poses instead of getting stuck on NaN', () => {
+  const stab = createPoseStabilizer({
+    posDeadzoneM: 0.004,
+    rotDeadzoneRad: (1 * Math.PI) / 180,
+    scaleDeadzoneRel: 0.015,
+    lerpAlpha: 0.2,
+    slerpAlpha: 0.2,
+  });
+  const nanQuat = { x: NaN, y: NaN, z: NaN, w: NaN };
+  const zero = { x: 0, y: 0, z: 0 };
+
+  // Before any good pose: not stored, so the first good pose still snaps.
+  stab.update(zero, nanQuat, zero, 1 / 30);
+  const good = stab.update({ x: 0, y: 0, z: -1000 }, quatY(0.3), { x: 500, y: 500, z: 500 }, 1 / 30);
+  assert.equal(good.position.z, -1000);
+  assert.ok(Math.abs(good.quaternion.y - Math.sin(0.15)) < 1e-9);
+
+  // After a good pose: a degenerate frame keeps the last good pose, and later frames stay finite.
+  const kept = stab.update(zero, nanQuat, zero, 1 / 30);
+  assert.equal(kept.position.z, -1000);
+  assert.equal(kept.scale.x, 500);
+  const after = stab.update({ x: 10, y: 0, z: -1000 }, quatY(0.3), { x: 500, y: 500, z: 500 }, 1 / 30);
+  assert.ok(Object.values(after.quaternion).every(Number.isFinite));
+  assert.ok(Object.values(after.position).every(Number.isFinite));
+});
