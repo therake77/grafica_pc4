@@ -29,6 +29,11 @@ uv run python main.py          # http://127.0.0.1:5000
   `posterBottomHeightM`, in meters). **Ocultar** folds the card into a small tab in the top-left corner (tap
   **Mostrar** to reopen) so it does not cover the guide while you check its position.
 
+Smooth movement (phones with a gyroscope): the guide follows the phone's turns from the motion sensor
+between tracker updates, and the poster's pose is smoothed in a room-fixed frame (poster still → hard
+smoothing without lag). `?gyro=0` turns this off to compare; `?latency=<ms>` (default 40) is how old a
+camera frame is when the tracker reads it. Raise it if the guide swings ahead when you turn quickly, lower it if it lags behind.
+
 ### Testing on a phone
 
 Browsers only allow camera access over **HTTPS** (`localhost` is the one exception). To test on a phone,

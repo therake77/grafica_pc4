@@ -154,3 +154,59 @@ export function createFrameThrottle(targetFps = 30) {
     },
   };
 }
+
+/*
+ * One Euro filter for a pose, applied once per tracker measurement (not per rendered frame).
+ * Meant for poses in a world frame that is fixed to the room (see the gyroscope path in ar-stop.js):
+ * there the poster stands still, so the filter can smooth hard without making the guide lag when the
+ * phone turns. Cutoffs are in Hz; beta raises the cutoff with speed (m/s for position, rad/s for
+ * rotation) so walking is followed quickly. Position is measured in metres: units / scale.x.
+ */
+export function createOneEuroPoseFilter({
+  posMinCutoffHz = 0.3,
+  posBeta = 2,
+  rotMinCutoffHz = 0.2,
+  rotBeta = 0.3,
+  dCutoffHz = 1,
+} = {}) {
+  const alpha = (cutoffHz, dt) => 1 / (1 + 1 / (2 * Math.PI * cutoffHz * dt));
+  let prev = null; // { t, pos, quat, scale, speed, angSpeed }
+  // Plain copies: three.js Quaternions keep x/y/z/w behind getters, which `{ ...q }` would drop.
+  const v3 = (v) => ({ x: v.x, y: v.y, z: v.z });
+  const q4 = (q) => ({ x: q.x, y: q.y, z: q.z, w: q.w });
+
+  return {
+    reset() {
+      prev = null;
+    },
+    update(posIn, quatIn, scaleIn, tSec) {
+      const pos = v3(posIn);
+      const quat = q4(quatIn);
+      const scale = v3(scaleIn);
+      if (!prev) {
+        prev = { t: tSec, pos, quat, scale, speed: 0, angSpeed: 0 };
+        return { position: { ...pos }, quaternion: { ...quat }, scale: { ...scale } };
+      }
+      const dt = tSec - prev.t;
+      if (!(dt > 1e-4)) {
+        return { position: { ...prev.pos }, quaternion: { ...prev.quat }, scale: { ...prev.scale } };
+      }
+      const unitsPerMeter = Math.max(Math.abs(prev.scale.x), 1e-6);
+      const ad = alpha(dCutoffHz, dt);
+
+      const moved = Math.hypot(pos.x - prev.pos.x, pos.y - prev.pos.y, pos.z - prev.pos.z) / unitsPerMeter;
+      const speed = prev.speed + ad * (moved / dt - prev.speed);
+      const ap = alpha(posMinCutoffHz + posBeta * speed, dt);
+      const nextPos = vecLerp(prev.pos, pos, ap);
+      const nextScale = vecLerp(prev.scale, scale, ap);
+
+      const turned = quatAngle(prev.quat, quat);
+      const angSpeed = prev.angSpeed + ad * (turned / dt - prev.angSpeed);
+      const ar = alpha(rotMinCutoffHz + rotBeta * angSpeed, dt);
+      const nextQuat = quatSlerp(prev.quat, quat, ar);
+
+      prev = { t: tSec, pos: nextPos, quat: nextQuat, scale: nextScale, speed, angSpeed };
+      return { position: { ...nextPos }, quaternion: { ...nextQuat }, scale: { ...nextScale } };
+    },
+  };
+}
