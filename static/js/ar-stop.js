@@ -68,6 +68,8 @@ const calPanel = document.getElementById('calibration-panel');
 const calStop = document.getElementById('cal-stop');
 const calW = document.getElementById('cal-w');
 const calH = document.getElementById('cal-h');
+const calSummary = document.getElementById('cal-summary');
+const calToggle = document.getElementById('cal-toggle');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -534,11 +536,13 @@ async function start() {
     });
     if (!stopShown) {
       calStop.textContent = 'apunta a un póster';
+      calSummary.textContent = '';
       calW.value = '';
       calH.value = '';
       return;
     }
     calStop.textContent = stop.name;
+    calSummary.textContent = `· ${cm(stop.posterWidthM)} / ${cm(stop.posterBottomHeightM ?? 0)} cm`;
     if (document.activeElement !== calW) calW.value = cm(stop.posterWidthM);
     if (document.activeElement !== calH) calH.value = cm(stop.posterBottomHeightM ?? 0);
   }
@@ -581,6 +585,17 @@ async function start() {
         window.prompt('Copia los valores:', text);
       }
     });
+    // "Ocultar" folds the card into a small tab (remembered on this phone) so it doesn't hide the guide.
+    const COLLAPSED_KEY = 'ar:calibration-collapsed';
+    const setCollapsed = (collapsed) => {
+      calPanel.classList.toggle('collapsed', collapsed);
+      calToggle.textContent = collapsed ? 'Mostrar' : 'Ocultar';
+      calToggle.setAttribute('aria-expanded', String(!collapsed));
+      localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+    };
+    calToggle.addEventListener('click', () => setCollapsed(!calPanel.classList.contains('collapsed')));
+    setCollapsed(localStorage.getItem(COLLAPSED_KEY) === '1');
+    document.body.classList.add('is-calibrating');
     calPanel.hidden = false;
     renderCalibration();
   }
