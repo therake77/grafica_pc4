@@ -9,9 +9,18 @@ import * as THREE from 'three';
  *   +Y     = up the wall (towards the poster's top edge)
  *   +Z     = out of the wall, towards the viewer
  */
-export function createWallRoot(anchor, posterWidthM) {
+export function createWallRoot(anchor, stop, [rx, ry, rw, rh] = [0, 0, 1, 1]) {
+  const posterWidthM = typeof stop === 'number' ? stop : stop.posterWidthM;
+  const posterAspect = typeof stop === 'number' ? 1 : stop.posterAspect;
+  const subWidthM = posterWidthM * rw;
+  const posterHeightM = posterWidthM * posterAspect;
   const root = new THREE.Group();
-  root.scale.setScalar(1 / posterWidthM);
+  root.scale.setScalar(1 / subWidthM);
+  root.position.set(
+    ((0.5 - rx - rw / 2) * posterWidthM) / subWidthM,
+    (-(0.5 - ry - rh / 2) * posterHeightM) / subWidthM,
+    0,
+  );
   anchor.group.add(root);
   return root;
 }
@@ -47,11 +56,13 @@ export function fitModel(model, heightM) {
  * y is measured from the FLOOR (0 = standing on it). Otherwise it is measured from the poster
  * center, as before. x and z are always from the poster center.
  */
-export function mountModel(anchor, stop, model) {
+export function mountModel(anchors, stop, model) {
   if (stop.mount !== 'wall') {
     throw new Error(`Montaje "${stop.mount}" aún no implementado`);
   }
-  const root = createWallRoot(anchor, stop.posterWidthM);
+  const list = Array.isArray(anchors) ? anchors : [anchors];
+  const regions = stop.targetRegions ?? [[0, 0, 1, 1]];
+  const roots = list.map((anchor, i) => createWallRoot(anchor, stop, regions[i] ?? [0, 0, 1, 1]));
   const holder = fitModel(model, stop.model.heightM);
   const [x = 0, y = 0, z = 0] = stop.model.position ?? [];
   let floorY = 0;
@@ -61,8 +72,8 @@ export function mountModel(anchor, stop, model) {
   }
   holder.position.set(x, floorY + y, z);
   holder.rotation.y = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
-  root.add(holder);
-  return { root, holder };
+  roots[0].add(holder);
+  return { roots, root: roots[0], holder };
 }
 
 /*
