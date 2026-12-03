@@ -5,36 +5,28 @@
     <title>MindAR Detection Benchmark</title>
     <style>
       body { font-family: system-ui, sans-serif; background: #111; color: #eee; padding: 16px; }
-      table { border-collapse: collapse; width: 100%; max-width: 900px; margin-top: 12px; }
+      table { border-collapse: collapse; width: 100%; max-width: 1100px; margin-top: 12px; }
       th, td { border: 1px solid #333; padding: 6px 10px; text-align: left; font-variant-numeric: tabular-nums; }
       th { background: #1f1f1f; }
+      h2 { margin-top: 24px; }
     </style>
   </head>
   <body>
     <h1 id="status">Running benchmark...</h1>
     <div id="summary"></div>
-    <table>
-      <thead>
-        <tr>
-          <th>Case</th>
-          <th>Hits</th>
-          <th>Avg Features</th>
-          <th>Avg Match (ms)</th>
-          <th>Extra</th>
-        </tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
+    <div id="output"></div>
     <script type="module">
       import { Controller } from '/static/libs/mindar/mindar-image.prod.js';
+      import { createFrameFilter } from '/static/js/frame-filter.js';
 
       const params = new URLSearchParams(location.search);
       const mindUrl = params.get('mind') || '/static/stops/acecom/target.mind';
       const imgUrl = params.get('img') || '/static/stops/acecom/target.png';
-      const resParam = params.get('res') || '640x480';
-      const [W, H] = resParam.split('x').map(Number);
-      const useFilter = params.get('filter') === '1';
+      const suite = params.get('suite') || 'single';
       const seedsCount = Number(params.get('seeds') || 10);
+      const posterWidthM = 0.297;
+      const hfovRad = (65 * Math.PI) / 180;
+      const focalFactor = 1 / (2 * Math.tan(hfovRad / 2));
 
       function mulberry32(seed) {
         let a = seed >>> 0;
@@ -62,20 +54,29 @@
         });
       }
 
+      function estDistanceM(sizeRef1080) {
+        const focalPx = 1920 * focalFactor;
+        return Number(((posterWidthM * focalPx) / sizeRef1080).toFixed(2));
+      }
+
       function renderScene(canvas, logo, opts, seed) {
+        const W = canvas.width;
+        const H = canvas.height;
+        const scaleW = W / 1920;
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
         const rng = mulberry32(seed * 9973 + 17);
-        const dx = (rng() * 2 - 1) * 40;
-        const dy = (rng() * 2 - 1) * 40;
+        const jitter = (opts.jitter ?? 40) * scaleW;
+        const dx = (rng() * 2 - 1) * jitter;
+        const dy = (rng() * 2 - 1) * jitter;
         const angle = ((rng() * 2 - 1) * 10 * Math.PI) / 180;
 
         ctx.save();
-        ctx.filter = opts.blur ? `blur(${opts.blur}px)` : 'none';
+        ctx.filter = opts.blur ? `blur(${(opts.blur * scaleW).toFixed(2)}px)` : 'none';
         ctx.fillStyle = '#808080';
         ctx.fillRect(0, 0, W, H);
 
         const aspect = logo.naturalHeight / logo.naturalWidth;
-        const pw = opts.size;
+        const pw = opts.sizeRef ? opts.sizeRef * scaleW : opts.size;
         const ph = pw * aspect;
         const cx = W / 2 + dx;
         const cy = H / 2 + dy;
@@ -99,7 +100,8 @@
         ctx.restore();
 
         if (opts.glare) {
-          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, opts.glare);
+          const r = opts.glare * scaleW;
+          const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
           grad.addColorStop(0, 'rgba(255,255,255,1)');
           grad.addColorStop(0.55, 'rgba(255,255,255,0.95)');
           grad.addColorStop(1, 'rgba(255,255,255,0)');
@@ -123,41 +125,42 @@
         }
       }
 
-      const CASES = [
-        { name: 'control_180px', size: 180 },
-        { name: 'far_100px', size: 100 },
-        { name: 'far_90px', size: 90 },
-        { name: 'near_1400px', size: 1400, scanAllCrops: true },
-        { name: 'low_light', size: 180, scale: 0.06, noise: 3 },
-        { name: 'bright_global', size: 180, scale: 1.8, offset: 60 },
-        { name: 'glare_local', size: 180, glare: 60 },
-        { name: 'occluded_50', size: 220, occlude: 0.5 },
-        { name: 'occluded_70', size: 220, occlude: 0.7 },
-        { name: 'blur_2px', size: 180, blur: 2 },
+      const ROBUSTNESS_CASES = [
+        { name: 'control_180px', sizeRef: 270 },
+        { name: 'near_1400px', sizeRef: 1600, scanAllCrops: true },
+        { name: 'low_light', sizeRef: 270, scale: 0.06, noise: 3 },
+        { name: 'bright_global', sizeRef: 270, scale: 1.8, offset: 60 },
+        { name: 'glare_local', sizeRef: 270, glare: 90 },
+        { name: 'occluded_50', sizeRef: 330, occlude: 0.5 },
+        { name: 'occluded_70', sizeRef: 330, occlude: 0.7 },
+        { name: 'blur_2px', sizeRef: 270, blur: 2.5 },
+        { name: 'washed_out_far', sizeRef: 130, scale: 0.32, offset: 110, blur: 1.0 },
       ];
 
-      async function run() {
-        const logo = await loadImage(imgUrl);
-        const controller = new Controller({ inputWidth: W, inputHeight: H, maxTrack: 1 });
-        const { dimensions } = await controller.addImageTargets(mindUrl);
+      const DISTANCE_SWEEP = [220, 160, 120, 100, 85, 70, 60, 50].map((px) => ({
+        name: `dist_${px}px_${estDistanceM(px)}m`,
+        sizeRef: px,
+        jitter: 30,
+      }));
+
+      const ABLATION_CONFIGS = [
+        { id: 'baseline_720p', srcW: 1280, srcH: 720, outW: 1280, outH: 720, opts: {} },
+        { id: 'fhd_base', srcW: 1920, srcH: 1080, outW: 960, outH: 540, opts: {} },
+        { id: 'dual_pass', srcW: 1920, srcH: 1080, outW: 960, outH: 540, opts: { dualPass: true, cropRatio: 0.5 } },
+        { id: 'unsharp', srcW: 1920, srcH: 1080, outW: 960, outH: 540, opts: { unsharp: 0.5 } },
+        { id: 'contrast_gamma', srcW: 1920, srcH: 1080, outW: 960, outH: 540, opts: { gamma: 1.05, contrast: 1.1 } },
+        { id: 'dual_pass_unsharp', srcW: 1920, srcH: 1080, outW: 960, outH: 540, opts: { dualPass: true, cropRatio: 0.5, unsharp: 0.5 } },
+        { id: 'all_combined', srcW: 1920, srcH: 1080, outW: 960, outH: 540, opts: { dualPass: true, cropRatio: 0.5, unsharp: 0.5, gamma: 1.05, contrast: 1.1 } },
+      ];
+
+      async function evalConfig(cfg, logo, mindBuffer) {
+        const controller = new Controller({ inputWidth: cfg.outW, inputHeight: cfg.outH, maxTrack: 1 });
+        const { dimensions } = controller.addImageTargetsFromBuffer(mindBuffer);
         const targetIndexes = dimensions.map((_, i) => i);
 
-        let createFrameFilter = null;
-        if (useFilter) {
-          const mod = await import('/static/js/frame-filter.js');
-          createFrameFilter = mod.createFrameFilter;
-        }
-
         const sceneCanvas = document.createElement('canvas');
-        sceneCanvas.width = W;
-        sceneCanvas.height = H;
-
-        const results = [];
-        let totalFilterMs = 0;
-        let filterCalls = 0;
-        let totalMatchMs = 0;
-        let matchCalls = 0;
-        const tbody = document.getElementById('rows');
+        sceneCanvas.width = cfg.srcW;
+        sceneCanvas.height = cfg.srcH;
 
         const matchWithTimeout = (featurePoints) => new Promise((resolve) => {
           let settled = false;
@@ -176,104 +179,232 @@
           });
         });
 
-        for (const spec of CASES) {
-          const filter = createFrameFilter ? createFrameFilter(W, H) : null;
-          let hits = 0;
-          let featSum = 0;
-          let caseMatchMs = 0;
-          let caseMatchCalls = 0;
-          let cropHitsTotal = 0;
+        let totalFilterMs = 0;
+        let filterCalls = 0;
+        let totalMatchMs = 0;
+        let matchCalls = 0;
 
-          for (let seed = 0; seed < seedsCount; seed++) {
-            renderScene(sceneCanvas, logo, spec, seed);
-            let input = sceneCanvas;
-            if (filter) {
-              for (let w = 0; w < 10; w++) {
-                filter.process(sceneCanvas);
-              }
-              const t0 = performance.now();
-              input = filter.process(sceneCanvas);
-              totalFilterMs += performance.now() - t0;
-              filterCalls += 1;
-            }
-
-            const inputT = controller.inputLoader.loadInput(input);
-            let matched = false;
-
-            if (spec.scanAllCrops) {
-              controller.cropDetector.lastRandomIndex = 0;
-              let cropsMatched = 0;
-              for (let c = 0; c < 9; c++) {
-                const { featurePoints } = controller.cropDetector.detectMoving(inputT);
-                featSum += featurePoints.length;
-                const m0 = performance.now();
-                const res = await matchWithTimeout(featurePoints);
-                const mdt = performance.now() - m0;
-                caseMatchMs += mdt;
-                totalMatchMs += mdt;
-                caseMatchCalls += 1;
-                matchCalls += 1;
-                if (res.modelViewTransform) {
-                  cropsMatched += 1;
-                  matched = true;
-                }
-              }
-              cropHitsTotal += cropsMatched;
-            } else {
-              const { featurePoints } = controller.cropDetector.detect(inputT);
-              featSum += featurePoints.length;
+        const detectOnce = async (input, scanAllCrops) => {
+          const inputT = controller.inputLoader.loadInput(input);
+          let matched = false;
+          let featCount = 0;
+          let cropsMatched = 0;
+          if (scanAllCrops) {
+            controller.cropDetector.lastRandomIndex = 0;
+            for (let c = 0; c < 9; c++) {
+              const { featurePoints } = controller.cropDetector.detectMoving(inputT);
+              featCount += featurePoints.length;
               const m0 = performance.now();
               const res = await matchWithTimeout(featurePoints);
-              const mdt = performance.now() - m0;
-              caseMatchMs += mdt;
-              totalMatchMs += mdt;
-              caseMatchCalls += 1;
+              totalMatchMs += performance.now() - m0;
               matchCalls += 1;
               if (res.modelViewTransform) {
+                cropsMatched += 1;
                 matched = true;
-              } else {
-                controller.cropDetector.lastRandomIndex = 0;
-                for (let c = 0; c < 9 && !matched; c++) {
-                  const mv = controller.cropDetector.detectMoving(inputT);
-                  const m1 = performance.now();
-                  const r2 = await matchWithTimeout(mv.featurePoints);
-                  const mdt2 = performance.now() - m1;
-                  caseMatchMs += mdt2;
-                  totalMatchMs += mdt2;
-                  caseMatchCalls += 1;
-                  matchCalls += 1;
-                  if (r2.modelViewTransform) matched = true;
-                }
               }
             }
-            inputT.dispose();
-            if (matched) hits += 1;
+          } else {
+            const { featurePoints } = controller.cropDetector.detect(inputT);
+            featCount += featurePoints.length;
+            const m0 = performance.now();
+            const res = await matchWithTimeout(featurePoints);
+            totalMatchMs += performance.now() - m0;
+            matchCalls += 1;
+            if (res.modelViewTransform) {
+              matched = true;
+            } else {
+              controller.cropDetector.lastRandomIndex = 0;
+              for (let c = 0; c < 9 && !matched; c++) {
+                const mv = controller.cropDetector.detectMoving(inputT);
+                const m1 = performance.now();
+                const r2 = await matchWithTimeout(mv.featurePoints);
+                totalMatchMs += performance.now() - m1;
+                matchCalls += 1;
+                if (r2.modelViewTransform) matched = true;
+              }
+            }
           }
+          inputT.dispose();
+          return { matched, featCount, cropsMatched };
+        };
 
-          const avgFeatures = Math.round(featSum / (spec.scanAllCrops ? seedsCount * 9 : seedsCount));
-          const avgMatchMs = Number((caseMatchMs / caseMatchCalls).toFixed(2));
-          const extra = spec.scanAllCrops ? `${(cropHitsTotal / seedsCount).toFixed(1)}/9 crops` : '';
-          const row = { name: spec.name, hits, total: seedsCount, avgFeatures, avgMatchMs, extra };
-          results.push(row);
+        const runCases = async (cases) => {
+          const rows = [];
+          for (const spec of cases) {
+            const filter = createFrameFilter(cfg.srcW, cfg.srcH, {
+              ...cfg.opts,
+              outWidth: cfg.outW,
+              outHeight: cfg.outH,
+            });
+            let hits = 0;
+            let oddHits = 0;
+            let featSum = 0;
+            let cropHitsTotal = 0;
 
-          const tr = document.createElement('tr');
-          tr.innerHTML = `<td>${row.name}</td><td>${row.hits}/${row.total}</td><td>${row.avgFeatures}</td><td>${row.avgMatchMs}</td><td>${row.extra}</td>`;
-          tbody.appendChild(tr);
+            for (let seed = 0; seed < seedsCount; seed++) {
+              renderScene(sceneCanvas, logo, spec, seed);
+              for (let w = 0; w < 10; w++) {
+                filter.process(sceneCanvas, { forcePass: 0 });
+              }
+              const t0 = performance.now();
+              const evenInput = filter.process(sceneCanvas, { forcePass: 0 });
+              totalFilterMs += performance.now() - t0;
+              filterCalls += 1;
+
+              let r = await detectOnce(evenInput, Boolean(spec.scanAllCrops));
+              let matched = r.matched;
+              featSum += r.featCount;
+              cropHitsTotal += r.cropsMatched;
+
+              if (!matched && cfg.opts.dualPass) {
+                const t1 = performance.now();
+                const oddInput = filter.process(sceneCanvas, { forcePass: 1 });
+                totalFilterMs += performance.now() - t1;
+                filterCalls += 1;
+                const rOdd = await detectOnce(oddInput, false);
+                if (rOdd.matched) {
+                  matched = true;
+                  oddHits += 1;
+                }
+              }
+
+              if (matched) hits += 1;
+            }
+
+            rows.push({
+              name: spec.name,
+              sizeRef: spec.sizeRef,
+              distanceM: spec.sizeRef ? estDistanceM(spec.sizeRef) : null,
+              hits,
+              total: seedsCount,
+              oddHits,
+              avgFeatures: Math.round(featSum / (spec.scanAllCrops ? seedsCount * 9 : seedsCount)),
+              extra: spec.scanAllCrops ? `${(cropHitsTotal / seedsCount).toFixed(1)}/9` : '',
+            });
+          }
+          return rows;
+        };
+
+        const robustness = await runCases(ROBUSTNESS_CASES);
+        const distance = await runCases(DISTANCE_SWEEP);
+        controller.dispose();
+
+        const totalRobHits = robustness.reduce((a, r) => a + r.hits, 0);
+        const totalRobCases = robustness.length * seedsCount;
+        const robustnessPct = Number(((totalRobHits / totalRobCases) * 100).toFixed(1));
+
+        const totalDistHits = distance.reduce((a, r) => a + r.hits, 0);
+        const totalDistCases = distance.length * seedsCount;
+        const distanceScorePct = Number(((totalDistHits / totalDistCases) * 100).toFixed(1));
+
+        let minPx80 = null;
+        let maxDist80M = 0;
+        let minPx50 = null;
+        let maxDist50M = 0;
+        for (const r of distance) {
+          if (r.hits / r.total >= 0.8) {
+            minPx80 = r.sizeRef;
+            maxDist80M = r.distanceM;
+          }
+          if (r.hits / r.total >= 0.5) {
+            minPx50 = r.sizeRef;
+            maxDist50M = r.distanceM;
+          }
         }
 
-        const filterAvgMs = filterCalls ? Number((totalFilterMs / filterCalls).toFixed(2)) : 0;
-        const matchAvgMs = matchCalls ? Number((totalMatchMs / matchCalls).toFixed(2)) : 0;
-
-        document.getElementById('status').textContent = `Done (${resParam}, targets=${dimensions.length}, filter=${useFilter})`;
-        document.getElementById('summary').textContent = `filterAvgMs=${filterAvgMs} ms | matchAvgMs=${matchAvgMs} ms`;
-
-        window.RES = {
-          config: { mindUrl, res: resParam, filter: useFilter, targets: dimensions.length, seeds: seedsCount },
-          filterAvgMs,
-          matchAvgMs,
-          cases: results,
-          done: true,
+        return {
+          id: cfg.id,
+          src: `${cfg.srcW}x${cfg.srcH}`,
+          out: `${cfg.outW}x${cfg.outH}`,
+          robustnessPct,
+          distanceScorePct,
+          minPx80,
+          maxDist80M,
+          minPx50,
+          maxDist50M,
+          filterAvgMs: filterCalls ? Number((totalFilterMs / filterCalls).toFixed(2)) : 0,
+          matchAvgMs: matchCalls ? Number((totalMatchMs / matchCalls).toFixed(2)) : 0,
+          robustness,
+          distance,
         };
+      }
+
+      function renderSummaryTable(results) {
+        const container = document.getElementById('output');
+        const h2 = document.createElement('h2');
+        h2.textContent = 'Ablation Summary';
+        container.appendChild(h2);
+
+        const table = document.createElement('table');
+        table.innerHTML = `
+          <thead>
+            <tr>
+              <th>Config</th>
+              <th>Res (src -> out)</th>
+              <th>Robustness %</th>
+              <th>Distance Score %</th>
+              <th>Max Dist >=80%</th>
+              <th>Max Dist >=50%</th>
+              <th>Filter (ms)</th>
+              <th>Match (ms)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${results.map((r) => `
+              <tr>
+                <td>${r.id}</td>
+                <td>${r.src} -> ${r.out}</td>
+                <td>${r.robustnessPct}%</td>
+                <td>${r.distanceScorePct}%</td>
+                <td>${r.maxDist80M} m (${r.minPx80 ?? '-'} px)</td>
+                <td>${r.maxDist50M} m (${r.minPx50 ?? '-'} px)</td>
+                <td>${r.filterAvgMs}</td>
+                <td>${r.matchAvgMs}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        `;
+        container.appendChild(table);
+      }
+
+      async function run() {
+        const logo = await loadImage(imgUrl);
+        const mindBuffer = await (await fetch(mindUrl)).arrayBuffer();
+
+        let configs = ABLATION_CONFIGS;
+        if (suite !== 'ablation') {
+          const singleId = params.get('config');
+          if (singleId) {
+            configs = ABLATION_CONFIGS.filter((c) => c.id === singleId);
+          } else {
+            const resParam = params.get('res') || '1280x720';
+            const [W, H] = resParam.split('x').map(Number);
+            configs = [{
+              id: 'custom',
+              srcW: W,
+              srcH: H,
+              outW: Number(params.get('outW') || W),
+              outH: Number(params.get('outH') || H),
+              opts: {
+                dualPass: params.get('dualPass') === '1',
+                unsharp: Number(params.get('unsharp') || 0),
+                gamma: Number(params.get('gamma') || 1),
+                contrast: Number(params.get('contrast') || 1),
+              },
+            }];
+          }
+        }
+
+        const results = [];
+        for (const cfg of configs) {
+          document.getElementById('status').textContent = `Running ${cfg.id}...`;
+          const res = await evalConfig(cfg, logo, mindBuffer);
+          results.push(res);
+        }
+
+        renderSummaryTable(results);
+        document.getElementById('status').textContent = `Done (${results.length} configs, seeds=${seedsCount})`;
+        window.RES = { seeds: seedsCount, results, done: true };
       }
 
       run().catch((err) => {
