@@ -10,7 +10,7 @@ import { preferHdCamera, cameraControls } from './camera.js';
 import { ACTIONS, createActor } from './actions.js';
 import { createDialogPlayer, createLossDebounce, dialogAudioPath } from './dialog.js';
 import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './audio.js';
-import { createFrameThrottle, createPoseStabilizer } from './pose-stabilizer.js';
+import { createFrameThrottle, createOneEuroPoseFilter, createPoseStabilizer } from './pose-stabilizer.js';
 import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
 import {
   clearCaptureCanvas,
@@ -306,6 +306,38 @@ async function start() {
   const rawPos = new THREE.Vector3();
   const rawQuat = new THREE.Quaternion();
   const rawScale = new THREE.Vector3();
+
+  /*
+   * Gyroscope path (phones that report a heading, i.e. have a gyroscope; ?gyro=0 turns it off).
+   * The tracker gives the poster's pose relative to the camera ~15 times a second, and that pose
+   * changes as soon as the phone turns. Turning it into a room-fixed frame with the phone's
+   * orientation at the moment the camera frame was taken leaves a pose that barely changes (the
+   * poster is on a wall), so it can be smoothed hard without lag. Each rendered frame then turns it
+   * back with the phone's current orientation, so the guide follows the phone's turns at the sensor's
+   * rate instead of trailing behind the tracker.
+   */
+  const gyroAllowed = searchParams.get('gyro') !== '0';
+  // How old a camera frame already is when the tracker reads it (?latency=<ms> to tune on a phone).
+  const cameraLatencyMs = Number(searchParams.get('latency') ?? 40);
+  // MindAR's own filter, while the gyroscope path is on: light, since the smoothing happens later.
+  const GYRO_MINDAR_FILTER = { minCutOff: 0.005, beta: 0.1 };
+  const worldFilter = createOneEuroPoseFilter();
+  let worldPose = null;
+  let poseInWorld = false; // which frame the filters hold right now
+  let frameLoadedMs = 0; // when the tracker took the frame it is working on
+  let measuredAtMs = 0; // when the frame behind the current anchor matrices was taken
+  let measurementSeq = 0;
+  let fedSeq = -1;
+  let mindarFilterLight = false;
+  const qMeasured = new THREE.Quaternion();
+  const qNowInv = new THREE.Quaternion();
+  const gyroActive = () => gyroAllowed && gravity.hasOrientation();
+  const resetPose = () => {
+    poseStabilizer.reset();
+    worldFilter.reset();
+    worldPose = null;
+    fedSeq = -1;
+  };
 
   /*
    * Gravity alignment. `upright` sits at the poster centre with its axes = (poster right made
@@ -629,7 +661,7 @@ async function start() {
     holder.rotation.y = facingOffset;
     pitchPivot.rotation.set(0, 0, 0);
     upright.add(holder);
-    poseStabilizer.reset();
+    resetPose();
     snapFacing = true;
     if (!quiet) announce();
     if (switching) staticVoice.onTargetLost(); // greet again at the new stop
@@ -647,7 +679,7 @@ async function start() {
     g.defaultHolderPosition.set(...holderPosition(st));
     if (g === guide && !captureState.isCaptured()) {
       holder.position.copy(defaultHolderPosition);
-      poseStabilizer.reset();
+      resetPose();
     }
   };
   const cm = (m) => Math.round(m * 1000) / 10;
@@ -727,7 +759,7 @@ async function start() {
   anchorEntries.forEach(({ anchor, stop: st, region }) => {
     anchor.onTargetFound = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
-      if (!stabilizedRoot.visible) poseStabilizer.reset();
+      if (!stabilizedRoot.visible) resetPose();
       snapFacing = true;
       scanningSince = null;
       scanHint.hidden = true;
@@ -740,7 +772,7 @@ async function start() {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
       if (!isAnyAnchorVisible()) {
         stabilizedRoot.visible = false;
-        poseStabilizer.reset();
+        resetPose();
         staticVoice.onTargetLost();
         scanningSince = performance.now();
         actionControls.hidden = true;
@@ -763,6 +795,7 @@ async function start() {
   const loader = controller.inputLoader;
   const load = loader.loadInput.bind(loader);
   loader.loadInput = (input) => {
+    frameLoadedMs = performance.now();
     const isTracking = controller.trackingStates?.some((s) => s.isTracking) ?? false;
     if (isTracking && filter.lastPassCropped()) {
       for (const st of controller.trackingStates) {
@@ -824,6 +857,18 @@ async function start() {
   const origOnUpdate = controller.onUpdate;
   controller.onUpdate = (data) => {
     origOnUpdate?.(data);
+    if (data?.type === 'updateMatrix' && data.worldMatrix) {
+      measuredAtMs = frameLoadedMs;
+      measurementSeq++;
+      if (!mindarFilterLight && gyroActive()) {
+        for (const st of controller.trackingStates ?? []) {
+          st.filter.minCutOff = GYRO_MINDAR_FILTER.minCutOff;
+          st.filter.beta = GYRO_MINDAR_FILTER.beta;
+        }
+        mindarFilterLight = true;
+        console.info('[ar] gyro path on');
+      }
+    }
     if (data?.type === 'processDone' && !controller.processingVideo && settleWaiters.length) {
       const resolvers = settleWaiters.splice(0);
       requestAnimationFrame(() => requestAnimationFrame(() => resolvers.forEach((resolve) => resolve())));
@@ -931,7 +976,7 @@ async function start() {
       holder.rotation.y = facingOffset;
       stabilizedRoot.visible = false;
       upright.add(holder);
-      poseStabilizer.reset();
+      resetPose();
       pitchPivot.rotation.set(0, 0, 0);
       captureTransform.reset();
 
@@ -1043,10 +1088,33 @@ async function start() {
       if (!poseUsable) visible = false;
     }
     if (visible) {
-      const next = poseStabilizer.update(rawPos, rawQuat, rawScale, dt);
+      const useWorld = mindarFilterLight && gyroActive();
+      if (useWorld !== poseInWorld) {
+        resetPose();
+        poseInWorld = useWorld;
+      }
+      let next;
+      if (useWorld) {
+        qMeasured.fromArray(gravity.orientationAt(measuredAtMs - cameraLatencyMs));
+        rawPos.applyQuaternion(qMeasured);
+        rawQuat.premultiply(qMeasured);
+        if (measurementSeq !== fedSeq || !worldPose) {
+          fedSeq = measurementSeq;
+          worldPose = worldFilter.update(rawPos, rawQuat, rawScale, measuredAtMs / 1000);
+        }
+        next = poseStabilizer.update(worldPose.position, worldPose.quaternion, worldPose.scale, dt);
+      } else {
+        next = poseStabilizer.update(rawPos, rawQuat, rawScale, dt);
+      }
       stabilizedRoot.position.set(next.position.x, next.position.y, next.position.z);
       stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
       stabilizedRoot.scale.set(next.scale.x, next.scale.y, next.scale.z);
+      if (useWorld) {
+        // Back into the camera's frame with where the phone points now.
+        qNowInv.fromArray(gravity.orientationAt(performance.now())).invert();
+        stabilizedRoot.position.applyQuaternion(qNowInv);
+        stabilizedRoot.quaternion.premultiply(qNowInv);
+      }
       alignUpright();
       stabilizedRoot.visible = true;
       staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
