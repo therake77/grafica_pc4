@@ -6,6 +6,7 @@ import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
 import { createActor } from './actions.js';
+import { createFrameThrottle, createPoseStabilizer } from './pose-stabilizer.js';
 import {
   clearCaptureCanvas,
   computeFallbackPose,
@@ -217,6 +218,7 @@ async function start() {
     ...tracking,
   });
   const { renderer, scene, camera } = mindarThree;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0xbbbbff, 2));
   const sun = new THREE.DirectionalLight(0xffffff, 1.5);
@@ -229,6 +231,20 @@ async function start() {
   const anchors = regions.map((_, i) => mindarThree.addAnchor(baseIndex + i));
   const { roots, holder } = mountModel(anchors, stop, gltf.scene);
   const defaultHolderPosition = holder.position.clone();
+  const stabilizedRoot = new THREE.Group();
+  stabilizedRoot.visible = false;
+  scene.add(stabilizedRoot);
+  stabilizedRoot.add(holder);
+  const poseStabilizer = createPoseStabilizer({
+    posDeadzoneM: 0.004,
+    rotDeadzoneRad: (1.0 * Math.PI) / 180,
+    scaleDeadzoneRel: 0.015,
+    lerpAlpha: 0.22,
+    slerpAlpha: 0.22,
+  });
+  const rawPos = new THREE.Vector3();
+  const rawQuat = new THREE.Quaternion();
+  const rawScale = new THREE.Vector3();
 
   const pitchPivot = new THREE.Group();
   const halfHeight = stop.model.heightM / 2;
@@ -301,7 +317,7 @@ async function start() {
   anchors.forEach((anchor, i) => {
     anchor.onTargetFound = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
-      roots[i].add(holder);
+      if (!stabilizedRoot.visible) poseStabilizer.reset();
       snapFacing = true;
       scanningSince = null;
       scanHint.hidden = true;
@@ -312,6 +328,8 @@ async function start() {
     anchor.onTargetLost = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
       if (!isAnyAnchorVisible()) {
+        stabilizedRoot.visible = false;
+        poseStabilizer.reset();
         scanningSince = performance.now();
         actionControls.hidden = true;
         console.info('[ar] target lost', stop.id);
@@ -364,6 +382,33 @@ async function start() {
   let loopSettlePromise = null;
   let settleWaiters = [];
 
+  const trackIntervalMs = 1000 / 15;
+  let lastTrackMs = 0;
+  const paceTracking = () => {
+    const now = performance.now();
+    const wait = trackIntervalMs - (now - lastTrackMs);
+    if (wait <= 1) {
+      lastTrackMs = now;
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => setTimeout(() => {
+      lastTrackMs = performance.now();
+      resolve();
+    }, wait));
+  };
+  const origDetectAndMatch = controller._detectAndMatch.bind(controller);
+  controller._detectAndMatch = async (...args) => {
+    const res = await origDetectAndMatch(...args);
+    await paceTracking();
+    return res;
+  };
+  const origTrackAndUpdate = controller._trackAndUpdate.bind(controller);
+  controller._trackAndUpdate = async (...args) => {
+    const res = await origTrackAndUpdate(...args);
+    await paceTracking();
+    return res;
+  };
+
   const origOnUpdate = controller.onUpdate;
   controller.onUpdate = (data) => {
     origOnUpdate?.(data);
@@ -402,9 +447,10 @@ async function start() {
     scene.add(frozenRoot);
 
     if (tracked) {
-      const activeRoot = roots[activeIdx];
-      activeRoot.updateMatrixWorld(true);
-      activeRoot.matrixWorld.decompose(frozenRoot.position, frozenRoot.quaternion, frozenRoot.scale);
+      const sourceRoot = stabilizedRoot.visible ? stabilizedRoot : roots[activeIdx];
+      sourceRoot.updateMatrixWorld(true);
+      sourceRoot.matrixWorld.decompose(frozenRoot.position, frozenRoot.quaternion, frozenRoot.scale);
+      stabilizedRoot.visible = false;
       frozenBaseScale = 1;
       captureBaseYaw = holder.rotation.y;
       holder.position.copy(defaultHolderPosition);
@@ -466,7 +512,9 @@ async function start() {
       holder.position.copy(defaultHolderPosition);
       holder.scale.setScalar(1);
       holder.rotation.y = facingOffset;
-      roots[0].add(holder);
+      stabilizedRoot.visible = false;
+      stabilizedRoot.add(holder);
+      poseStabilizer.reset();
       pitchPivot.rotation.set(0, 0, 0);
       captureTransform.reset();
 
@@ -500,8 +548,13 @@ async function start() {
   }
 
   let lastHintCheck = 0;
+  let lastRenderedVisible = false;
+  const renderThrottle = createFrameThrottle(30);
   const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
+  renderer.setAnimationLoop((frameTime) => {
+    const now = frameTime || performance.now();
+    if (!renderThrottle.shouldRun(now)) return;
+
     const dt = clock.getDelta();
     mixer?.update(dt);
     const p = actor.update(dt, clock.elapsedTime, stop.model.heightM);
@@ -519,10 +572,24 @@ async function start() {
       holder.rotation.y = captureBaseYaw + yaw;
       pitchPivot.rotation.set(pitch + p.bow, 0, p.sway);
       renderer.render(scene, camera);
+      lastRenderedVisible = true;
       return;
     }
 
-    const visible = isAnyAnchorVisible();
+    const activeIdx = anchors.findIndex((a) => a.visible);
+    const visible = activeIdx !== -1;
+    if (visible) {
+      roots[activeIdx].updateMatrixWorld(true);
+      roots[activeIdx].matrixWorld.decompose(rawPos, rawQuat, rawScale);
+      const next = poseStabilizer.update(rawPos, rawQuat, rawScale, dt);
+      stabilizedRoot.position.set(next.position.x, next.position.y, next.position.z);
+      stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
+      stabilizedRoot.scale.set(next.scale.x, next.scale.y, next.scale.z);
+      stabilizedRoot.visible = true;
+    } else {
+      stabilizedRoot.visible = false;
+    }
+
     if (isMock) {
       const { yaw, pitch } = mockTransform.get();
       if (facing && visible) {
@@ -532,6 +599,8 @@ async function start() {
         holder.rotation.y = facingOffset + yaw;
       }
       pitchPivot.rotation.set(pitch + p.bow, 0, p.sway);
+      renderer.render(scene, camera);
+      lastRenderedVisible = true;
     } else {
       if (facing && visible) {
         faceCamera(holder, camera, facingOffset, snapFacing ? 1 : 0.2);
@@ -539,30 +608,37 @@ async function start() {
       }
       pitchPivot.rotation.set(p.bow, 0, p.sway);
 
-      const now = performance.now();
-      if (!visible && scanningSince !== null && now - scanningSince > 3000 && now - lastHintCheck > 500) {
-        lastHintCheck = now;
-        const stats = filter.stats();
-        if (stats.mean < 0.15 || stats.gain > 2.5) {
-          scanHint.textContent = 'Poca luz: busca más iluminación o activa la linterna.';
-          if (cam?.hasTorch) {
-            torchRevealed = true;
-            torchToggleBtn.hidden = false;
+      if (!visible) {
+        if (scanningSince !== null && now - scanningSince > 3000 && now - lastHintCheck > 500) {
+          lastHintCheck = now;
+          const stats = filter.stats();
+          if (stats.mean < 0.15 || stats.gain > 2.5) {
+            scanHint.textContent = 'Poca luz: busca más iluminación o activa la linterna.';
+            if (cam?.hasTorch) {
+              torchRevealed = true;
+              torchToggleBtn.hidden = false;
+            }
+          } else if (stats.clipped > 0.2) {
+            scanHint.textContent = 'Hay reflejos: inclina el teléfono.';
+            if (cam && !exposureDimmed) {
+              exposureDimmed = true;
+              cam.dimExposure().catch(() => {});
+            }
+          } else {
+            scanHint.textContent = 'Acércate o aléjate hasta que el póster ocupe ~⅓ de la pantalla.';
           }
-        } else if (stats.clipped > 0.2) {
-          scanHint.textContent = 'Hay reflejos: inclina el teléfono.';
-          if (cam && !exposureDimmed) {
-            exposureDimmed = true;
-            cam.dimExposure().catch(() => {});
-          }
-        } else {
-          scanHint.textContent = 'Acércate o aléjate hasta que el póster ocupe ~⅓ de la pantalla.';
+          scanHint.hidden = false;
         }
-        scanHint.hidden = false;
+        if (lastRenderedVisible) {
+          renderer.clear();
+          lastRenderedVisible = false;
+        }
+        return;
       }
-    }
 
-    renderer.render(scene, camera);
+      renderer.render(scene, camera);
+      lastRenderedVisible = true;
+    }
   });
 }
 
