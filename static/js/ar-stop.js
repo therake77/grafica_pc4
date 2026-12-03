@@ -479,8 +479,19 @@ async function start() {
     }
   });
 
+  const announce = () => {
+    stopShown = true;
+    stopTitle.textContent = stop.name;
+    document.title = stop.name;
+    scanHint.hidden = true;
+    if (isCalibrating) renderCalibration();
+  };
   const activate = (next, { quiet = false } = {}) => {
-    if (guide === next) return;
+    if (guide === next) {
+      // The quiet starting guide turned out to be the detected stop: announce it now.
+      if (!quiet && !stopShown) announce();
+      return;
+    }
     const switching = guide !== null;
     if (guide) guide.holder.removeFromParent();
     guide = next;
@@ -493,12 +504,7 @@ async function start() {
     upright.add(holder);
     poseStabilizer.reset();
     snapFacing = true;
-    if (!quiet) {
-      stopShown = true;
-      stopTitle.textContent = stop.name;
-      document.title = stop.name;
-      scanHint.hidden = true;
-    }
+    if (!quiet) announce();
     if (switching) staticVoice.onTargetLost(); // greet again at the new stop
     if (isCalibrating) renderCalibration();
     console.info('[ar] guide shown', stop.id);
@@ -892,8 +898,9 @@ async function start() {
       alignUpright();
       stabilizedRoot.visible = true;
       staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
-      if (isDebug) {
-        const d = posterDistanceM(rawPos, rawScale.x);
+      const d = isDebug ? posterDistanceM(rawPos, rawScale.x) : null;
+      // The anchor's matrix can still be empty on the first frame after detection: skip that frame.
+      if (d != null && d > 0.05) {
         if (range.now == null) range.found = d;
         range.now = d;
         range.min = Math.min(range.min, d);
