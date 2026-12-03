@@ -23,11 +23,13 @@ test('dark scene boosts gain above 2', () => {
   assert.ok(s.mean < 0.1);
 });
 
-test('saturated scene reports high clipped fraction', () => {
+test('saturated scene reports high clipped fraction and leaves gain at 1', () => {
   const lumas = new Uint8Array(1000);
   for (let i = 0; i < lumas.length; i++) {
-    lumas[i] = i < 700 ? 255 : 180;
+    lumas[i] = i < 995 ? 255 : 40;
   }
   const s = computeLevels(lumas);
-  assert.ok(s.clipped >= 0.65, `expected high clipped, got ${s.clipped}`);
+  assert.ok(s.clipped >= 0.9, `expected high clipped, got ${s.clipped}`);
+  assert.equal(s.lo, 0);
+  assert.equal(s.gain, 1);
 });
