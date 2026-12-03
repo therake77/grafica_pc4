@@ -27,13 +27,14 @@ En `stops.json`, cada parada lleva:
 
 - `text`: subtítulo; debe coincidir con lo que dice el audio de esa línea.
 - `gesture` (opcional): `greet` o `jump`, silencioso, al empezar la línea.
-- Breve: 3–4 líneas, 15–20 s en total (el visitante sostiene el celular en alto).
+- Una línea = una o dos frases (hasta ~170 caracteres): es lo que cabe en el cuadro de subtítulos y un corte natural para el audio.
+- `character` (opcional, por parada): la personalidad del guía, como guía para elegir la voz.
 
 `main.py` valida el formato al arrancar y avisa si falta el audio de alguna línea.
 
 ## Audios (ElevenLabs)
 
-Se generan a mano en ElevenLabs, **un audio por línea** (no uno por parada: el subtítulo cambia al terminar cada clip y, si se pierde el póster por mucho tiempo, la línea se repite desde su inicio). Conviene esperar a los textos finales.
+La lista de archivos y textos está en [dialog-lines.md](dialog-lines.md) (se regenera con `python3 tools/dialog-sheet.py` al cambiar `stops.json`). Se generan a mano en ElevenLabs, **un audio por línea** (no uno por parada: el subtítulo cambia al terminar cada clip y, si se pierde el póster por mucho tiempo, la línea se repite desde su inicio). Conviene esperar a los textos finales.
 
 Nombres, en el orden de las líneas de `stops.json`:
 
