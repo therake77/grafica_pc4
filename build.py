@@ -44,6 +44,7 @@ def main() -> None:
     print(f"static files -> {static_url_path}/")
     with app.test_client() as client:
         render(client, "/", DIST / "index.html")
+        render(client, "/range-test", DIST / "range-test" / "index.html")
         for stop_id in STOPS:
             render(client, f"/stop/{stop_id}", DIST / "stop" / stop_id / "index.html")
 

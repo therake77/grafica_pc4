@@ -1,0 +1,55 @@
+.rt-live {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 14;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  text-align: center;
+  pointer-events: none;
+}
+
+.rt-distance {
+  font: 700 2rem/1.1 ui-monospace, monospace;
+  color: #9fef9f;
+}
+
+.rt-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 14;
+  max-height: 45vh;
+  overflow: auto;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.rt-panel table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rt-panel th,
+.rt-panel td {
+  padding: 3px 4px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.rt-panel input {
+  width: 4.5em;
+  font-size: 0.8rem;
+}
+
+.rt-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
