@@ -32,7 +32,8 @@ uv run python main.py          # http://127.0.0.1:5000
 Smooth movement (phones with a gyroscope): the guide follows the phone's turns from the motion sensor
 between tracker updates, and the poster's pose is smoothed in a room-fixed frame (poster still → hard
 smoothing without lag). `?gyro=0` turns this off to compare; `?latency=<ms>` (default 40) is how old a
-camera frame is when the tracker reads it. Raise it if the guide swings ahead when you turn quickly, lower it if it lags behind.
+camera frame is when the tracker reads it and when it is shown. Raise it if the guide moves ahead of the
+poster when you turn or your hand shakes, lower it if she lags behind.
 
 ### Testing on a phone
 
