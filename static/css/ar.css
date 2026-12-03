@@ -281,7 +281,7 @@ body.is-mock .bottom-dock {
 
 @media (max-width: 639px) {
   body.is-mock .bottom-dock {
-    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
   }
 }
 
