@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { holderPosition, wallRootTransform } from './wall-layout.js';
 
 /*
  * Poster coordinate system (wall mount)
@@ -9,20 +10,18 @@ import * as THREE from 'three';
  *   +Y     = up the wall (towards the poster's top edge)
  *   +Z     = out of the wall, towards the viewer
  */
-export function createWallRoot(anchor, stop, [rx, ry, rw, rh] = [0, 0, 1, 1]) {
-  const posterWidthM = typeof stop === 'number' ? stop : stop.posterWidthM;
-  const posterAspect = typeof stop === 'number' ? 1 : stop.posterAspect;
-  const subWidthM = posterWidthM * rw;
-  const posterHeightM = posterWidthM * posterAspect;
+export function createWallRoot(anchor, stop, region = [0, 0, 1, 1]) {
   const root = new THREE.Group();
-  root.scale.setScalar(1 / subWidthM);
-  root.position.set(
-    ((0.5 - rx - rw / 2) * posterWidthM) / subWidthM,
-    (-(0.5 - ry - rh / 2) * posterHeightM) / subWidthM,
-    0,
-  );
+  layoutWallRoot(root, typeof stop === 'number' ? { posterWidthM: stop, posterAspect: 1 } : stop, region);
   anchor.group.add(root);
   return root;
+}
+
+/* (Re)applies the poster size to a root made by createWallRoot, e.g. after live calibration. */
+export function layoutWallRoot(root, stop, region = [0, 0, 1, 1]) {
+  const { scale, x, y } = wallRootTransform(stop, region);
+  root.scale.setScalar(scale);
+  root.position.set(x, y, 0);
 }
 
 /*
@@ -64,13 +63,7 @@ export function mountModel(anchors, stop, model) {
   const regions = stop.targetRegions ?? [[0, 0, 1, 1]];
   const roots = list.map((anchor, i) => createWallRoot(anchor, stop, regions[i] ?? [0, 0, 1, 1]));
   const holder = fitModel(model, stop.model.heightM);
-  const [x = 0, y = 0, z = 0] = stop.model.position ?? [];
-  let floorY = 0;
-  if (stop.posterBottomHeightM != null) {
-    const posterHeightM = stop.posterWidthM * stop.posterAspect;
-    floorY = -(stop.posterBottomHeightM + posterHeightM / 2);
-  }
-  holder.position.set(x, floorY + y, z);
+  holder.position.set(...holderPosition(stop));
   holder.rotation.y = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
   roots[0].add(holder);
   return { roots, root: roots[0], holder };

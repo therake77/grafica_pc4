@@ -355,3 +355,59 @@ body.is-mock .bottom-dock {
   white-space: pre;
   pointer-events: none;
 }
+
+.calibration-panel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 16;
+  width: min(92vw, 360px);
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(17, 17, 17, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.85rem;
+}
+
+.cal-title {
+  margin-bottom: 6px;
+}
+
+.cal-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.cal-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-row button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.cal-row input {
+  width: 4.5em;
+  height: 32px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.cal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cal-actions button {
+  flex: 1;
+}
