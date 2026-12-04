@@ -172,6 +172,16 @@ Print posters on **A3 matte paper** (`posterWidthM: 0.297`) with a solid white b
 
 Photo mode and the **Saludar** / **Saltar** buttons are hidden in the tour (the guide bows and jumps on her own during the dialog); the code is kept. When enabled, in real camera mode (`/stop/<id>`), **Tomar foto** freezes the current video frame (keeping the tracked pose if the poster is visible, or centering the character inside the camera frustum otherwise) and enables the unified transform and action controls (`+`/`−`, rotate left/right, touch/mouse drag, **Saludar**, **Saltar**, and **Volver a cámara**); see [camera-capture.md](.docs/frontend/camera-capture.md).
 
+## Minigame: "Atrapa los íconos"
+
+When the guide finishes (or the visitor skips the dialog), **Jugar** appears. Six icons float next to the poster;
+tap them before 25 s run out. Losing the poster pauses the game; another poster resets it.
+
+- Taps are detected with `THREE.Raycaster`: the touch is turned into canvas coordinates (-1..1) and a ray is cast
+  from the camera through that point against an invisible sphere around each icon.
+- `gameIcon` in `stops.json` is a stop's glTF icon; stops without one use a shape built in code.
+- Code: `static/js/game.js` (rules, tested), `game-view.js` (objects and panel), `raycast.js` (tap helpers).
+
 ## Credits
 
 Character voice clips generated with `VOICEVOX:四国めたん` (see [waifu-actions.md](.docs/frontend/waifu-actions.md)).

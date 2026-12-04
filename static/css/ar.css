@@ -310,3 +310,31 @@ body.is-calibrating .debug-readout {
 body.is-calibrating:has(.calibration-panel:not(.collapsed)) .debug-readout {
   top: calc(var(--header-h) + 196px + env(safe-area-inset-top, 0px));
 }
+
+/* "Atrapa los íconos": score, time and the Jugar / Repetir button, on top of the bottom dock. */
+.game-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 14px;
+  border-radius: var(--radius-box);
+  background: var(--surface-sheet);
+  color: var(--text);
+  font: 600 var(--fs-button) var(--font);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.game-panel p {
+  margin: 0;
+}
+
+body.is-gaming .bottom-dock .dialog-sheet {
+  display: none;
+}
+
+body.is-gaming:not(.is-mock) .game-panel {
+  margin-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
