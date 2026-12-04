@@ -338,3 +338,10 @@ body.is-gaming .bottom-dock .dialog-sheet {
 body.is-gaming:not(.is-mock) .game-panel {
   margin-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
 }
+
+.game-panel ol {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  text-align: left;
+  font-weight: 500;
+}

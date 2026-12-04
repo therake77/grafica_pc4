@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { createGame } from './game.js';
 import { createGameIcon } from './game-icon.js';
+import { createRecords, formatRecord } from './records.js';
 
 const SIZE_M = 0.18;
 // Metres from the poster centre, for a poster this wide: kept to the left of the guide.
@@ -28,7 +29,13 @@ function codeIcon(color) {
  * skinned models cannot be shared with Object3D.clone().
  */
 export function createCatchGame({ parent, stops, loadCopy, elements }) {
-  const { panel, status, button } = elements;
+  const { panel, status, button, records: recordsBox, list } = elements;
+  let storage = null;
+  try {
+    storage = window.localStorage; // throws when the browser blocks site data
+  } catch {}
+  const records = createRecords(storage);
+  let saved = false; // this game already counted
   const game = createGame({ total: SPOTS.length });
   const root = new THREE.Group();
   root.visible = false;
@@ -80,7 +87,7 @@ export function createCatchGame({ parent, stops, loadCopy, elements }) {
   const paint = (show) => {
     const { state, score, total, timeLeftMs } = game;
     const seconds = Math.ceil(timeLeftMs / 1000);
-    const key = `${show}|${state}|${score}|${seconds}`;
+    const key = `${current?.id}|${show}|${state}|${score}|${seconds}`;
     if (key === painted) return;
     painted = key;
     panel.hidden = !show;
@@ -93,6 +100,12 @@ export function createCatchGame({ parent, stops, loadCopy, elements }) {
     }[state];
     button.hidden = state === 'playing' || state === 'paused';
     button.textContent = state === 'finished' ? 'Repetir' : 'Jugar';
+    // Records between games only: during one they would cover the icons.
+    const best = current ? records.top(current.id) : [];
+    recordsBox.hidden = state === 'playing' || state === 'paused' || best.length === 0;
+    list.replaceChildren(
+      ...best.map((record) => Object.assign(document.createElement('li'), { textContent: formatRecord(record, total) })),
+    );
   };
 
   button.addEventListener('click', () => {
@@ -102,6 +115,8 @@ export function createCatchGame({ parent, stops, loadCopy, elements }) {
       item.holder.visible = true;
       item.holder.scale.setScalar(1);
     }
+    saved = false;
+    painted = '';
     game.start();
   });
 
@@ -117,6 +132,12 @@ export function createCatchGame({ parent, stops, loadCopy, elements }) {
       if (inView && !hidden) game.resume();
       else game.pause();
       game.tick(dt * 1000);
+      // Also covers the last catch, which finishes the game from tap().
+      if (game.state === 'finished' && !saved) {
+        saved = true;
+        records.add(stop.id, game.score, game.elapsedMs);
+        painted = '';
+      }
       elapsed += dt;
 
       const active = game.state !== 'ready';
@@ -136,7 +157,8 @@ export function createCatchGame({ parent, stops, loadCopy, elements }) {
         });
         if (game.state === 'finished') set.group.visible = set.items.some((item) => item.vanish > 0);
       }
-      paint(!hidden && (active || (unlocked && inView)));
+      // Only stops with a themed icon (stops.json "gameIcon") have the game.
+      paint(Boolean(stop.gameIcon) && !hidden && (active || (unlocked && inView)));
     },
     /* Raycast against the icons still in play. */
     tap(raycaster) {

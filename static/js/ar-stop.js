@@ -426,6 +426,8 @@ async function start() {
       panel: document.getElementById('game-panel'),
       status: document.getElementById('game-status'),
       button: document.getElementById('game-button'),
+      records: document.getElementById('game-records'),
+      list: document.getElementById('game-records-list'),
     },
   });
   document.addEventListener('visibilitychange', () => {

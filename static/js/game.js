@@ -2,7 +2,7 @@
  * "Atrapa los íconos": game state only (no Three.js, no DOM) so it can be unit tested.
  * states: ready -> playing <-> paused -> finished
  */
-export function createGame({ total = 6, durationMs = 25000 } = {}) {
+export function createGame({ total = 6, durationMs = 20000 } = {}) {
   let state = 'ready';
   let timeLeftMs = durationMs;
   const caught = new Set();
@@ -23,6 +23,9 @@ export function createGame({ total = 6, durationMs = 25000 } = {}) {
     },
     get timeLeftMs() {
       return timeLeftMs;
+    },
+    get elapsedMs() {
+      return durationMs - timeLeftMs;
     },
     isCaught: (i) => caught.has(i),
     reset,

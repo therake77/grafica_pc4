@@ -12,6 +12,13 @@ export function createGameIcon(gltf, { sizeM = 0.3, idle = 'control_idle', colle
   const largest = Math.max(size.x, size.y, size.z);
   if (!(largest > 0)) throw new Error('El ícono no tiene tamaño medible');
   const center = box.getCenter(new THREE.Vector3());
+  // Textures with a see-through background (the atom's flat rings): drop those pixels.
+  model.traverse((node) => {
+    if (!node.isMesh || !node.material.map) return;
+    node.material.alphaTest = 0.4;
+    node.material.transparent = false;
+    node.material.side = THREE.DoubleSide;
+  });
 
   // Scale a wrapper, not the model: animation clips may overwrite the model's own transforms.
   const fitted = new THREE.Group();

@@ -16,7 +16,7 @@
       "mount": "wall",
       "posterWidthM": 0.812,
       "posterBottomHeightM": 1.0,
-      "gameIcon": "models/juego/laptop/control-console-animations.gltf",
+      "gameIcon": "models/juego/laptop-acecom/control-console-animations.gltf",
       "model": {
         "src": "models/makima/makima.glb",
         "heightM": 1.6,
@@ -67,6 +67,7 @@
       "mount": "wall",
       "posterWidthM": 0.882,
       "posterBottomHeightM": 0.97,
+      "gameIcon": "models/juego/luna-astronomia/luna.glb",
       "model": {
         "src": "models/misa/misa.glb",
         "heightM": 1.6,
@@ -92,6 +93,7 @@
       "mount": "wall",
       "posterWidthM": 0.937,
       "posterBottomHeightM": 0.94,
+      "gameIcon": "models/juego/atom-geft/atom.glb",
       "model": {
         "src": "models/makima/makima.glb",
         "heightM": 1.6,
@@ -144,6 +146,7 @@
       "mount": "wall",
       "posterWidthM": 0.819,
       "posterBottomHeightM": 0.9,
+      "gameIcon": "models/juego/robot-greic/robot.glb",
       "model": {
         "src": "models/misa/misa.glb",
         "heightM": 1.6,

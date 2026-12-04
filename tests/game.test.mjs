@@ -6,7 +6,7 @@ test('starts ready and ignores hits and time until started', () => {
   const g = createGame();
   g.tick(1000);
   assert.equal(g.hit(0), false);
-  assert.deepEqual([g.state, g.score, g.timeLeftMs], ['ready', 0, 25000]);
+  assert.deepEqual([g.state, g.score, g.timeLeftMs], ['ready', 0, 20000]);
 });
 
 test('an icon counts only once', () => {

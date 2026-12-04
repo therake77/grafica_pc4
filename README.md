@@ -175,11 +175,12 @@ Photo mode and the **Saludar** / **Saltar** buttons are hidden in the tour (the 
 ## Minigame: "Atrapa los íconos"
 
 When the guide finishes (or the visitor skips the dialog), **Jugar** appears. Six icons float next to the poster;
-tap them before 25 s run out. Losing the poster pauses the game; another poster resets it.
+tap them before 20 s run out. Only ACECOM, Astronomía, GEFT and GREIC have the game; each
+keeps its 3 best games on that phone (`localStorage`). Losing the poster pauses the game; another poster resets it.
 
 - Taps are detected with `THREE.Raycaster`: the touch is turned into canvas coordinates (-1..1) and a ray is cast
   from the camera through that point against an invisible sphere around each icon.
-- `gameIcon` in `stops.json` is a stop's glTF icon; stops without one use a shape built in code.
+- `gameIcon` in `stops.json` is a stop's glTF icon and enables the game there; if it fails to load, a shape built in code is used.
 - Code: `static/js/game.js` (rules, tested), `game-view.js` (objects and panel), `raycast.js` (tap helpers).
 
 ## Credits
