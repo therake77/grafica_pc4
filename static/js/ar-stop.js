@@ -4,6 +4,8 @@ import { loadGLTF } from './loader.js';
 import { faceCamera, layoutWallRoot, mountModel } from './placement.js';
 import { holderPosition } from './wall-layout.js';
 import { createGravitySensor } from './gravity.js';
+import { isTap, toNdc } from './raycast.js';
+import { createGameIcon } from './game-icon.js';
 import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
@@ -377,6 +379,49 @@ async function start() {
     basis.makeBasis(rightH, upLocal, outH);
     upright.quaternion.setFromRotationMatrix(basis);
   };
+
+  /*
+   * Themed icons (stops.json "gameIcon") in front of the poster centre, tapped by raycast. They hang
+   * from `upright` (units = meters), so they follow the poster with the same smoothing as the guide.
+   */
+  const icons = new Map(); // stop id -> icon
+  for (const st of stops) {
+    if (!st.gameIcon) continue;
+    loadModel(st.gameIcon)
+      .then((gltf) => {
+        const icon = createGameIcon(gltf);
+        icon.group.position.set(0, 0, 0.2);
+        icon.group.visible = false;
+        upright.add(icon.group);
+        icons.set(st.id, icon);
+      })
+      .catch((err) => console.error('[ar] game icon failed', st.id, err));
+  }
+
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let tapStart = null;
+  arContainer.addEventListener('pointerdown', (event) => {
+    tapStart = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  });
+  arContainer.addEventListener('pointercancel', () => {
+    tapStart = null;
+  });
+  arContainer.addEventListener('pointerup', (event) => {
+    const down = tapStart;
+    tapStart = null;
+    if (!down || down.id !== event.pointerId || !isTap(down, { x: event.clientX, y: event.clientY })) return;
+    // The raycaster also hits hidden objects: ignore taps while the poster is not on screen.
+    if (!startOverlay.hidden || !stabilizedRoot.visible) return;
+    const ndc = toNdc(event.clientX, event.clientY, renderer.domElement.getBoundingClientRect());
+    raycaster.setFromCamera(pointer.set(ndc.x, ndc.y), camera);
+    const icon = icons.get(stop.id);
+    if (!icon) return;
+    icon.group.updateWorldMatrix(true, true);
+    if (raycaster.intersectObject(icon.group, true).length === 0) return;
+    icon.collect();
+    console.info('[ar] icon tapped', stop.id);
+  });
 
   /*
    * A guide = one stop's model, fitted and placed for that stop's poster. Built the first
@@ -1031,6 +1076,11 @@ async function start() {
 
     const dt = clock.getDelta();
     mixer?.update(dt);
+    // Only the current stop's icon shows (stabilizedRoot hides it while no poster is on screen).
+    icons.forEach((icon, id) => {
+      icon.group.visible = id === stop.id && !captureState.isCaptured();
+      if (icon.group.visible) icon.update(dt);
+    });
     const p = actor.update(dt, clock.elapsedTime, stop.model.heightM, { talking: isTalking() });
     const side = 1 / Math.sqrt(p.squash);
     motion.position.y = p.y;

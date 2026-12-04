@@ -15,6 +15,7 @@
       "mount": "wall",
       "posterWidthM": 0.812,
       "posterBottomHeightM": 1.0,
+      "gameIcon": "models/juego/laptop/control-console-animations.gltf",
       "model": {
         "src": "models/makima/makima.glb",
         "heightM": 1.6,

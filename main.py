@@ -65,7 +65,7 @@ def load_config(path: Path) -> dict:
             raise ValueError(f"duplicate stop id {sid!r}")
         if stop["mount"] not in MOUNTS:
             raise ValueError(f"stop {sid!r}: mount {stop['mount']!r} not supported (use one of {sorted(MOUNTS)})")
-        for rel in (stop["targetImage"], stop["model"]["src"]):
+        for rel in filter(None, (stop["targetImage"], stop["model"]["src"], stop.get("gameIcon"))):
             if not (STATIC_DIR / rel).is_file():
                 raise ValueError(f"stop {sid!r}: file not found: static/{rel}")
         bottom = stop.get("posterBottomHeightM")
