@@ -146,16 +146,16 @@ pre.code{font:400 clamp(.68rem,.86vw,.82rem)/1.6 var(--mono);padding:.9rem 1rem;
 .formula{font:500 .95rem/1.5 var(--mono);color:var(--ink);background:#0a0f24;border:1px dashed var(--line);border-radius:10px;padding:.6rem .8rem;margin-top:.6rem}
 
 /* ---------- antes / después ---------- */
-.switch{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:4px;position:relative}
-.switch button{border:0;background:none;padding:.5rem 1.1rem;border-radius:99px;font-weight:600;font-size:.88rem;position:relative;z-index:1;color:var(--ink-3);transition:color .3s}
-.switch button.on{color:#06101f}
-.switch .knob{position:absolute;top:4px;bottom:4px;border-radius:99px;background:var(--grad);transition:all .45s var(--ease)}
-.metric{padding:1.1rem;text-align:left}
-.metric .big{font:800 clamp(1.8rem,3vw,2.7rem)/1 var(--sans);letter-spacing:-.02em;transition:all .5s var(--ease)}
-.metric .lbl{font-size:.82rem;color:var(--ink-3);margin-top:.45rem}
-.metric .det{font-size:.8rem;color:var(--ink-2);margin-top:.5rem;min-height:2.6em}
-.flip .big{animation:flipin .5s var(--ease)}
-@keyframes flipin{from{opacity:0;transform:rotateX(70deg)}}
+.cmp{overflow:hidden}
+.cmp-row{display:grid;grid-template-columns:minmax(120px,.8fr) 1fr 2rem 1.2fr 2.4fr;align-items:center;gap:.8rem;padding:.75rem 1.3rem;border-bottom:1px solid var(--line)}
+.cmp-row:last-child{border-bottom:0}
+.cmp-head{font:600 .72rem var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);background:rgba(10,15,36,.5)}
+.cmp-row .lbl{font-size:.88rem;color:var(--ink-3)}
+.cmp-row .was,.cmp-row .now{font:800 clamp(1.1rem,1.8vw,1.6rem)/1.1 var(--sans);letter-spacing:-.01em}
+.cmp-row .was{color:var(--before)}
+.cmp-row .arr{color:var(--ink-3);text-align:center}
+.cmp-row .det{font-size:.84rem;color:var(--ink-2)}
+@media (max-width:900px){.cmp-row{grid-template-columns:1fr 1.5rem 1fr}.cmp-row .lbl,.cmp-row .det{grid-column:1/-1}.cmp-head>span:first-child,.cmp-head .det{display:none}}
 
 /* ---------- cronómetro y notas del presentador ---------- */
 .timer{position:fixed;top:2.4vh;left:2vw;z-index:6;display:flex;gap:.9rem;font:600 .74rem var(--mono);padding:.4rem .8rem;border-radius:99px;border:1px solid var(--line);background:rgba(15,21,48,.85);color:var(--ink-3)}
@@ -279,12 +279,19 @@ label.sl{font:500 .78rem var(--mono);color:var(--ink-2);display:flex;flex-direct
 
 <!-- 2 · ANTES / DESPUÉS -->
 <section class="slide" id="s-ba" data-sec="Punto de partida" data-who="1" data-t="30"
-  data-notes="Partimos de un demo que ponía un modelo sobre un solo póster A4, sin estabilización, voz ni animación. Lo convertimos en un tour de 7 paradas: pasamos de 95 líneas a 15 módulos y 62 tests.">
+  data-notes="Partimos de un demo que ponía un modelo sobre un solo póster A4, sin estabilización, voz ni animación. Lo convertimos en un tour de 7 paradas que reconoce cada póster, mantiene al guía estable y de pie, y lo hace hablar y moverse.">
   <div class="kicker reveal">Punto de partida</div>
   <h2 class="reveal" style="--i:1">Del demo original <span class="muted">(WebXR-demo2)</span> a un <span class="grad">tour completo</span></h2>
-  <div class="reveal" style="--i:2"><div class="switch" id="baSwitch"><span class="knob"></span><button data-v="0">Repo original</button><button data-v="1" class="on">Nuestro proyecto</button></div></div>
-  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6" id="baGrid"></div>
-  <p class="reveal muted" style="--i:6;margin-top:1.2rem;font-size:.85rem">El demo original (commit <code class="i">5a97c88</code>) mostraba un modelo sobre un único póster A4, sin estabilización, audio ni diálogo. Diff total sin librerías ni binarios: <b style="color:var(--lime)">56 archivos, +6 262 / −146 líneas</b>.</p>
+  <div class="card cmp" style="padding:0">
+    <div class="cmp-row cmp-head reveal" style="--i:2"><span></span><span style="color:var(--before)">Repo original</span><span></span><span class="grad">Nuestro proyecto</span><span class="det">Qué cambió</span></div>
+    <div class="cmp-row reveal" style="--i:3"><span class="lbl">Pósters</span><b class="was">1 · A4</b><span class="arr">→</span><b class="now grad">7 · A1/A2</b><span class="det">Un póster de 21 cm → 7 asociaciones calibradas en sitio</span></div>
+    <div class="cmp-row reveal" style="--i:4"><span class="lbl">Escaneo</span><b class="was">1 target</b><span class="arr">→</span><b class="now grad">multi-target</b><span class="det">Un .mind por parada → un solo targets.mind, sin QR</span></div>
+    <div class="cmp-row reveal" style="--i:5"><span class="lbl">Filtro de pose</span><b class="was">β = 10</b><span class="arr">→</span><b class="now grad">3 etapas</b><span class="det">One-Euro en el marco del cuarto + zona muerta + slerp</span></div>
+    <div class="cmp-row reveal" style="--i:6"><span class="lbl">Orientación</span><b class="was">póster</b><span class="arr">→</span><b class="now grad">gravedad + giro</b><span class="det">La inclinación venía del póster; ahora del sensor del teléfono</span></div>
+    <div class="cmp-row reveal" style="--i:7"><span class="lbl">Voz</span><b class="was">—</b><span class="arr">→</span><b class="now grad">32 clips</b><span class="det">Diálogo ElevenLabs en español con subtítulos</span></div>
+    <div class="cmp-row reveal" style="--i:8"><span class="lbl">Animación</span><b class="was">estática</b><span class="arr">→</span><b class="now grad">procedural</b><span class="det">Respirar, balanceo, hablar, reverencia y salto</span></div>
+    <div class="cmp-row reveal" style="--i:9"><span class="lbl">Tests</span><b class="was">0</b><span class="arr">→</span><b class="now grad">62</b><span class="det">9 suites con node --test, todas en verde</span></div>
+  </div>
 </section>
 
 <!-- 4 · MULTI-TARGET + METROS -->
@@ -813,33 +820,6 @@ document.addEventListener('mousemove',e=>{
   tip.style.left=Math.min(innerWidth-250,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';
 });
 
-/* ================= antes / después ================= */
-const BA=[
-  ['ar-stop.js','95 líneas','1 201 líneas','Un archivo de 95 líneas → 15 módulos JS'],
-  ['Pósters','1 · A4','7 · A1/A2','Un póster de 21 cm → 7 asociaciones calibradas en sitio'],
-  ['Escaneo','1 target','multi-target','Un .mind por parada → un solo targets.mind sin QR'],
-  ['Filtro de pose','β = 10','3 etapas','One-Euro de MindAR → One-Euro en marco del cuarto + zona muerta + slerp'],
-  ['Orientación','póster','gravedad + giro','La inclinación venía del póster; ahora del sensor del teléfono'],
-  ['Voz','—','32 clips','Sin audio → diálogo ElevenLabs en español con subtítulos'],
-  ['Animación','estática','procedural','Respirar, balanceo, hablar, reverencia y salto'],
-  ['Tests','0','62','9 suites con node --test, todas en verde'],
-];
-const baGrid=document.getElementById('baGrid');
-function renderBA(v){
-  baGrid.innerHTML=BA.map((r,i)=>`<div class="card metric hover flip reveal" style="--i:${i+3}"><div class="big ${v?'grad':''}" style="${v?'':'color:var(--before)'}">${r[v+1]}</div><div class="lbl">${r[0]}</div><div class="det">${v?r[3]:'Demo original'}</div></div>`).join('');
-  const sw=document.getElementById('baSwitch'),btn=sw.querySelector(`[data-v="${v}"]`),k=sw.querySelector('.knob');
-  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
-  k.style.left=btn.offsetLeft+'px';k.style.width=btn.offsetWidth+'px';
-}
-function flipBA(v){
-  renderBA(v);
-  if(HAS_ANIME)anime({targets:'#baGrid .metric',opacity:[0,1],rotateX:[-80,0],translateY:[14,0],duration:700,easing:'easeOutBack',delay:anime.stagger(60,{grid:[4,2],from:'center'})});
-}
-document.querySelectorAll('#baSwitch button').forEach(b=>b.onclick=()=>{clearTimeout(baTimer);flipBA(+b.dataset.v)});
-// Sin clics: entra mostrando el repo original y a los 2,5 s cambia solo a nuestro proyecto.
-let baTimer=null;
-on('s-ba',()=>{clearTimeout(baTimer);renderBA(0);baTimer=setTimeout(()=>{if(isSlide('s-ba'))flipBA(1)},2500)});
-renderBA(1);
 
 /* ================= demo estabilizador ================= */
 (()=>{
