@@ -8,10 +8,12 @@ import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
 import { ACTIONS, createActor } from './actions.js';
-import { createDialogPlayer, createLossDebounce, dialogAudioPath } from './dialog.js';
+import { createDialogPlayer, createLossDebounce, dialogAudioPath, dialogView } from './dialog.js';
 import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './audio.js';
 import { createFrameThrottle, createOneEuroPoseFilter, createPoseStabilizer } from './pose-stabilizer.js';
 import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
+import { createHeader, headerView } from './header.js';
+import { createScanSheet, loadingHint, scanHintDue, scanHintKind, scanHintText } from './scan-sheet.js';
 import {
   clearCaptureCanvas,
   computeFallbackPose,
@@ -55,7 +57,10 @@ const rotateLeftBtn = document.getElementById('rotate-left');
 const rotateRightBtn = document.getElementById('rotate-right');
 const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
 const mockScaleValue = document.getElementById('mock-scale-value');
-const scanHint = document.getElementById('scan-hint');
+const scanSheet = createScanSheet({
+  sheet: document.getElementById('scan-sheet'),
+  text: document.getElementById('scan-hint'),
+});
 const debugReadout = document.getElementById('debug-readout');
 const torchToggleBtn = document.getElementById('torch-toggle');
 const bottomDock = document.getElementById('bottom-dock');
@@ -67,9 +72,19 @@ const dialogBox = document.getElementById('dialog-box');
 const dialogText = document.getElementById('dialog-text');
 const dialogNextBtn = document.getElementById('dialog-next');
 const dialogSkipBtn = document.getElementById('dialog-skip');
+const dialogTop = dialogBox.querySelector('.dialog-top');
+const dialogGuide = document.getElementById('dialog-guide');
+const dialogGuideName = document.getElementById('dialog-guide-name');
+const dialogStatus = document.getElementById('dialog-status');
+const dialogCount = document.getElementById('dialog-count');
+const dialogActions = dialogBox.querySelector('.dialog-actions');
 const captureBtn = document.getElementById('capture-btn');
 const returnCameraBtn = document.getElementById('return-camera-btn');
-const stopTitle = document.getElementById('stop-title');
+const header = createHeader({
+  root: document.getElementById('app-header'),
+  overline: document.getElementById('app-header-overline'),
+  title: document.getElementById('app-header-title'),
+});
 const calPanel = document.getElementById('calibration-panel');
 const calStop = document.getElementById('cal-stop');
 const calW = document.getElementById('cal-w');
@@ -95,6 +110,12 @@ const searchParams = new URLSearchParams(location.search);
 const mockParam = searchParams.get('mock');
 const isMock = mockParam !== null;
 const isDebug = searchParams.has('debug');
+// ?scanhint=lowlight | lowlight-notorch | glare: forces that scan hint so the scan sheet can be
+// reviewed on a desktop or in ?mock, where the light check does not run. "lowlight" also shows the
+// torch button (as on Android), "lowlight-notorch" is what iOS Safari shows. It still waits for
+// 3 s without a poster in view, like the real hint.
+const forcedScanHint = searchParams.get('scanhint');
+const forcedScanKind = { lowlight: 'lowlight', 'lowlight-notorch': 'lowlight', glare: 'glare' }[forcedScanHint] ?? null;
 
 /*
  * ?calibrate: on-screen panel to set the detected poster's printed width and the height of its
@@ -485,22 +506,58 @@ async function start() {
    * Dialog: each stop's guide says its lines (stop.dialog) once its entrance ends. Progress is
    * kept per stop: losing the poster pauses it, switching stops pauses the old one, and a stop
    * whose dialog ended offers "Escuchar otra vez" instead of repeating it.
+   *
+   * The sheet (#dialog-box) always shows the current stop's dialog, as dialogView() describes it:
+   * the line while she speaks; "En pausa" while paused, even with the poster out of view; and
+   * "Escuchar otra vez" once ended or skipped, only while the poster is in view. It sets the body
+   * classes other parts of the UI read: is-talking, is-dialog-open and is-dialog-paused.
    */
   const dialogs = new Map();
   const dialogLoss = createLossDebounce(700);
+  let posterInView = false; // the current stop's poster, with the loss grace time
+  let dialogPainted = '';
   const isTalking = () => dialogs.get(stop.id)?.state === 'playing';
-  const showDialog = (player) => {
-    dialogText.textContent = stop.dialog[Math.max(0, player.index)].text;
-    dialogBox.hidden = false;
-    document.body.classList.add('is-talking');
-  };
-  const hideDialog = () => {
-    dialogBox.hidden = true;
-    document.body.classList.remove('is-talking');
-  };
-  const syncReplay = () => {
-    const state = dialogs.get(stop.id)?.state;
-    actionReplayBtn.hidden = state !== 'done' && state !== 'stopped';
+  const syncDialog = () => {
+    const player = dialogs.get(stop.id);
+    const line = player ? stop.dialog[Math.max(0, player.index)] : null;
+    let view = player
+      ? dialogView({
+          state: player.state,
+          index: player.index,
+          total: player.length,
+          lineText: line?.text ?? '',
+          hasAudio: line?.hasAudio,
+          guideName: stop.guideName,
+        })
+      : null;
+    if (captureState.isCaptured() || (view?.state === 'done' && !posterInView)) view = null;
+    const body = document.body.classList;
+    body.toggle('is-talking', player?.state === 'playing');
+    body.toggle('is-dialog-open', view !== null);
+    body.toggle('is-dialog-paused', view?.state === 'paused');
+
+    const key = JSON.stringify(view);
+    if (key === dialogPainted) return;
+    dialogPainted = key;
+    const focused = dialogBox.contains(document.activeElement) ? document.activeElement : null;
+    dialogBox.hidden = view === null;
+    if (!view) return;
+    dialogBox.dataset.state = view.state;
+    dialogBox.dataset.statusIcon = view.statusIcon ?? 'none';
+    dialogTop.hidden = !view.guide;
+    dialogGuide.hidden = !view.guide;
+    dialogGuideName.textContent = view.guide ?? '';
+    if (dialogText.textContent !== view.text) dialogText.textContent = view.text;
+    dialogStatus.textContent = view.status;
+    dialogCount.textContent = view.counter ?? '';
+    dialogCount.hidden = !view.counter;
+    dialogSkipBtn.hidden = !view.buttons.skip;
+    dialogNextBtn.hidden = !view.buttons.next;
+    actionReplayBtn.hidden = !view.buttons.replay;
+    const shown = [dialogSkipBtn, dialogNextBtn, actionReplayBtn].filter((b) => !b.hidden);
+    dialogActions.hidden = shown.length === 0;
+    // Keyboard users keep their place when the button they pressed goes away (Siguiente -> done).
+    if (focused?.hidden) shown.at(-1)?.focus({ preventScroll: true });
   };
   const dialogFor = (st) => {
     if (!st.dialog?.length) return null;
@@ -513,14 +570,13 @@ async function start() {
           audioSrc: (i) => (st.dialog[i].hasAudio === false ? null : asset(dialogAudioPath(st.id, i))),
           onLine: (line) => {
             if (stop !== st) return;
-            dialogText.textContent = line.text;
+            syncDialog();
             if (line.gesture) actor.play(line.gesture, { silent: true });
           },
           onEnd: (how) => {
             console.info('[ar] dialog', how, st.id);
             if (stop !== st) return;
-            hideDialog();
-            syncReplay();
+            syncDialog();
           },
         }),
       );
@@ -528,7 +584,8 @@ async function start() {
     return dialogs.get(st.id);
   };
   const pauseDialog = () => {
-    if (dialogs.get(stop.id)?.pause()) hideDialog();
+    dialogs.get(stop.id)?.pause();
+    syncDialog();
   };
   /*
    * Entrance before the guide speaks. Placeholder until the real entrance animation exists:
@@ -548,29 +605,35 @@ async function start() {
       // Only if the guide is still the one on screen and its poster in view.
       if (stop !== st || player.state !== 'idle' || !canAct() || captureState.isCaptured()) return;
       player.start();
-      showDialog(player);
+      syncDialog();
       console.info('[ar] dialog started', st.id);
     });
   };
+  // Every frame, from the render loop: pause / resume with the poster and keep the sheet in sync.
   const updateDialog = (visible, nowMs) => {
     const player = dialogs.get(stop.id);
     const seen = dialogLoss.update(visible, nowMs);
-    if (!player) return;
-    if (seen === 'visible' && player.state === 'paused' && !document.hidden) {
+    posterInView = seen !== 'lost';
+    if (seen === 'visible' && player?.state === 'paused' && !document.hidden) {
       player.resume();
-      showDialog(player);
-    } else if (seen === 'lost' && player.state === 'playing') {
-      pauseDialog();
+    } else if (seen === 'lost' && player?.state === 'playing') {
+      player.pause();
     }
+    syncDialog();
   };
-  dialogNextBtn.addEventListener('click', () => dialogs.get(stop.id)?.skip());
-  dialogSkipBtn.addEventListener('click', () => dialogs.get(stop.id)?.stop());
+  dialogNextBtn.addEventListener('click', () => {
+    dialogs.get(stop.id)?.skip();
+    syncDialog();
+  });
+  dialogSkipBtn.addEventListener('click', () => {
+    dialogs.get(stop.id)?.stop();
+    syncDialog();
+  });
   actionReplayBtn.addEventListener('click', () => {
     const player = dialogs.get(stop.id);
     if (!player || !canAct() || captureState.isCaptured()) return;
-    actionReplayBtn.hidden = true;
     player.start();
-    showDialog(player);
+    syncDialog();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pauseDialog();
@@ -631,9 +694,8 @@ async function start() {
 
   const announce = () => {
     stopShown = true;
-    stopTitle.textContent = stop.name;
     document.title = stop.name;
-    scanHint.hidden = true;
+    scanSheet.hide();
     if (isCalibrating) renderCalibration();
   };
   const activate = (next, { quiet = false } = {}) => {
@@ -658,7 +720,7 @@ async function start() {
     if (!quiet) announce();
     if (switching) staticVoice.onTargetLost(); // greet again at the new stop
     dialogLoss.reset();
-    syncReplay();
+    syncDialog();
     if (isCalibrating) renderCalibration();
     console.info('[ar] guide shown', stop.id);
   };
@@ -754,7 +816,7 @@ async function start() {
       if (!stabilizedRoot.visible) resetPose();
       snapFacing = true;
       scanningSince = null;
-      scanHint.hidden = true;
+      scanSheet.hide();
       actionControls.hidden = false;
       ensureGuide(st).catch(() => {});
       console.info('[ar] target found', st.id, region);
@@ -804,12 +866,14 @@ async function start() {
   let torchOn = false;
   let torchRevealed = false;
   let exposureDimmed = false;
-  if (cam?.hasTorch) {
+  // ?scanhint=lowlight shows the button without a torch, only to check how it looks.
+  const torchAvailable = cam?.hasTorch || forcedScanHint === 'lowlight';
+  if (torchAvailable) {
+    // The visible "Linterna" label names the button; aria-pressed carries on/off.
     torchToggleBtn.addEventListener('click', () => {
       torchOn = !torchOn;
-      cam.setTorch(torchOn).catch(() => {});
+      if (cam?.hasTorch) cam.setTorch(torchOn).catch(() => {});
       torchToggleBtn.setAttribute('aria-pressed', String(torchOn));
-      torchToggleBtn.setAttribute('aria-label', torchOn ? 'Desactivar linterna' : 'Activar linterna');
     });
   }
 
@@ -892,7 +956,7 @@ async function start() {
     loopSettlePromise = waitForLoopStop();
     controller.stopProcessVideo();
     mindarThree.ui?.hideScanning?.();
-    scanHint.hidden = true;
+    scanSheet.hide();
     torchToggleBtn.hidden = true;
 
     frozenRoot = new THREE.Group();
@@ -979,7 +1043,7 @@ async function start() {
       returnCameraBtn.hidden = true;
       captureBtn.hidden = false;
       actionControls.hidden = true;
-      if (torchRevealed && cam?.hasTorch) {
+      if (torchRevealed && torchAvailable) {
         torchToggleBtn.hidden = false;
       }
 
@@ -1062,10 +1126,8 @@ async function start() {
         visible = true;
       } else {
         ensureGuide(entry.stop).catch(() => {});
-        scanHint.textContent = failedGuides.has(entry.stop.id)
-          ? 'No se pudo cargar el guía de esta parada.'
-          : `Cargando guía de ${entry.stop.name}…`;
-        scanHint.hidden = false;
+        const hint = loadingHint(entry.stop.name, failedGuides.has(entry.stop.id));
+        scanSheet.show(hint.kind, hint.text);
       }
     }
     if (visible) {
@@ -1125,11 +1187,33 @@ async function start() {
     } else {
       stabilizedRoot.visible = false;
       staticVoice.update({ visible: false, poseChanged: true, nowMs: now });
+      if (scanHintDue(now, scanningSince, lastHintCheck)) {
+        lastHintCheck = now;
+        // The light check needs the real camera: ?mock always gets the framing hint.
+        const kind = forcedScanKind ?? scanHintKind(isMock ? null : filter.stats());
+        if (kind === 'lowlight' && torchAvailable) {
+          torchRevealed = true;
+          torchToggleBtn.hidden = false;
+        } else if (kind === 'glare' && cam && !exposureDimmed) {
+          exposureDimmed = true;
+          cam.dimExposure().catch(() => {});
+        }
+        scanSheet.show(kind, scanHintText(kind, framingHint()));
+      }
       if (range.now != null) range.lost = range.now;
       range.now = null;
     }
     paintDebug(now);
     updateDialog(visible, now);
+    const seenStop = activeIdx === -1 ? null : anchorEntries[activeIdx].stop;
+    const loading = seenStop !== null && !readyGuides.has(seenStop.id);
+    header.update(
+      headerView({
+        phase: visible ? 'viewing' : loading ? 'loading' : 'scanning',
+        stopName: loading ? seenStop.name : stop.name,
+        dialogState: dialogs.get(stop.id)?.state,
+      }),
+    );
 
     if (isMock) {
       const { yaw, pitch } = mockTransform.get();
@@ -1150,26 +1234,6 @@ async function start() {
       pitchPivot.rotation.set(p.bow, 0, p.sway);
 
       if (!visible) {
-        if (scanningSince !== null && now - scanningSince > 3000 && now - lastHintCheck > 500) {
-          lastHintCheck = now;
-          const stats = filter.stats();
-          if (stats.mean < 0.15 || stats.gain > 2.5) {
-            scanHint.textContent = 'Poca luz: busca más iluminación o activa la linterna.';
-            if (cam?.hasTorch) {
-              torchRevealed = true;
-              torchToggleBtn.hidden = false;
-            }
-          } else if (stats.clipped > 0.2) {
-            scanHint.textContent = 'Hay reflejos: inclina el teléfono.';
-            if (cam && !exposureDimmed) {
-              exposureDimmed = true;
-              cam.dimExposure().catch(() => {});
-            }
-          } else {
-            scanHint.textContent = framingHint();
-          }
-          scanHint.hidden = false;
-        }
         if (lastRenderedVisible) {
           renderer.clear();
           lastRenderedVisible = false;

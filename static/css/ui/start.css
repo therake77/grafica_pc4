@@ -1,0 +1,146 @@
+/*
+ * Start screen (#start-overlay) and error screen (#error-box): Penpot board "Proyecto — 1 Inicio".
+ * Full-screen overlay with centered content; the voice credits sit at the bottom edge.
+ * Colors, radii and type sizes come from tokens.css.
+ */
+
+.overlay {
+  --overlay-gutter: 32px;
+  --overlay-content: 326px;
+  --overlay-credit-room: 64px; /* keeps centered content clear of .voice-credit */
+
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center; /* tall content (?mock) scrolls instead of being clipped at the top */
+  gap: var(--space-3);
+  padding:
+    calc(var(--overlay-gutter) + env(safe-area-inset-top, 0px))
+    calc(var(--overlay-gutter) + env(safe-area-inset-right, 0px))
+    calc(var(--overlay-credit-room) + env(safe-area-inset-bottom, 0px))
+    calc(var(--overlay-gutter) + env(safe-area-inset-left, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  background: var(--surface-overlay);
+  color: var(--text);
+}
+
+.overlay > * {
+  max-width: var(--overlay-content);
+  margin: 0;
+}
+
+.overlay h1 {
+  font-size: var(--fs-display);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.overlay p {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.overlay .btn {
+  min-height: 52px;
+  margin-top: var(--space-6);
+  flex: none;
+}
+
+/* Desktop test mode (?mock): keyboard and mouse help between the description and Comenzar. */
+.mock-instructions {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-box);
+  background: var(--surface-raised);
+  text-align: left;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.mock-instructions h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--fs-button);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mock-instructions ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.mock-instructions li + li {
+  margin-top: var(--space-1);
+}
+
+.mock-instructions strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.mock-instructions kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--space-1);
+  background: var(--bg);
+  font-family: inherit;
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text);
+}
+
+.overlay .voice-credit {
+  position: fixed;
+  left: var(--overlay-gutter);
+  right: var(--overlay-gutter);
+  bottom: calc(var(--overlay-gutter) + env(safe-area-inset-bottom, 0px));
+  max-width: none;
+  margin: 0;
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+/* Error screen: alert icon, message and Reintentar. */
+.overlay-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  color: var(--text-overline);
+}
+
+.overlay-icon svg {
+  width: 28px;
+  height: 28px;
+}
+
+#error-message {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}

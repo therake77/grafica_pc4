@@ -24,6 +24,9 @@ def png_size(path: Path) -> tuple[int, int]:
 
 
 def check_dialog(stop: dict, sid: str) -> None:
+    # Optional: the guide's name, shown in the dialog sheet's chip (hidden without it).
+    if "guideName" in stop and (not isinstance(stop["guideName"], str) or not stop["guideName"].strip()):
+        raise ValueError(f"stop {sid!r}: guideName must be a non-empty string")
     dialog = stop.get("dialog")
     if dialog is None:
         return
