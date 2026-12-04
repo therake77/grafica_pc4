@@ -60,24 +60,32 @@ body.is-talking .action-controls {
   bottom: auto;
   width: 100%;
   transform: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  padding-top: var(--space-6);
+  /* Compact: three rows (chip + counter, the line, status + buttons) so the guide stays visible.
+     .dialog-status and .dialog-actions dissolve into the grid (display: contents). */
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  grid-template-areas:
+    "guide guide count"
+    "text  text  text"
+    "label skip  next";
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: 10px;
+  padding: 14px var(--space-4) calc(14px + env(safe-area-inset-bottom, 0px));
   font-family: var(--font);
   animation: dialog-sheet-in 240ms var(--ease-out);
 }
 
 @media (min-width: 640px) {
   .bottom-dock .dialog-sheet {
-    width: 560px;
+    width: 480px;
   }
 }
 
 /* Lifted over the mock hint, the sheet floats: round all its corners. */
 body.is-mock .bottom-dock .dialog-sheet {
-  width: min(560px, calc(100% - 24px));
-  padding-bottom: var(--space-5);
+  width: min(480px, calc(100% - 24px));
+  padding-bottom: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sheet);
 }
@@ -93,30 +101,32 @@ body.is-captured .bottom-dock .dialog-sheet {
   }
 }
 
-/* Top row: the guide's chip. */
+/* Top row: the guide's chip (the counter sits at the right end of this row). */
 .dialog-top {
+  grid-area: guide;
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
 .dialog-guide {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 6px;
   box-sizing: border-box;
-  height: 30px;
-  padding: 0 var(--space-3);
+  height: 24px;
+  padding: 0 10px;
   border: 1px solid var(--border);
   border-radius: var(--radius-chip);
   background: var(--surface-raised);
-  font-size: var(--fs-label);
+  font-size: var(--fs-overline);
   font-weight: 600;
   line-height: 1;
 }
 
 .dialog-guide-dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent);
   box-shadow: var(--accent-glow);
@@ -129,39 +139,45 @@ body.is-captured .bottom-dock .dialog-sheet {
 
 /* The guide's line, or the note that replaces it when paused / done. */
 .dialog-text {
+  grid-area: text;
   margin: 0;
-  font-size: var(--fs-subtitle);
+  font-size: var(--fs-body);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 1.38;
   overflow-wrap: break-word;
 }
 
 .dialog-sheet[data-state="paused"] .dialog-text,
 .dialog-sheet[data-state="done"] .dialog-text {
-  font-size: var(--fs-title);
+  font-size: var(--fs-button);
   color: var(--text-muted);
 }
 
-/* Status row: audio / pause / end on the left, n / total on the right. */
+/* Status: audio / pause / end goes to the bottom-left cell, n / total to the top-right one. */
 .dialog-status {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: 16px;
-  font-size: var(--fs-label);
+  display: contents;
+  font-size: var(--fs-overline);
   font-weight: 500;
   color: var(--text-muted);
 }
 
 .dialog-status-label {
+  grid-area: label;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--fs-overline);
+  color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .dialog-count {
+  grid-area: count;
+  justify-self: end;
+  font-size: var(--fs-overline);
   font-weight: 600;
+  color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -179,15 +195,15 @@ body.is-captured .bottom-dock .dialog-sheet {
 }
 
 .dialog-check {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   color: var(--accent);
 }
 
 .dialog-bars {
   align-items: flex-end;
   gap: 2px;
-  height: 14px;
+  height: 12px;
 }
 
 .dialog-bars span {
@@ -208,15 +224,36 @@ body.is-captured .bottom-dock .dialog-sheet {
   to { transform: scaleY(1); }
 }
 
-/* Actions: Omitir + Siguiente while playing, Escuchar otra vez when done, none when paused. */
+/* Actions, bottom-right: Omitir + Siguiente while playing, Escuchar otra vez when done, none
+   when paused. Compact 40 px buttons (the whole sheet is the tap target's neighbourhood). */
 .dialog-actions {
-  display: flex;
-  gap: 10px;
+  display: contents;
 }
 
 .dialog-actions .btn {
-  flex: 1 1 0;
-  min-width: 0;
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  font-size: 13px;
+}
+
+.dialog-actions .btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+#dialog-skip {
+  grid-area: skip;
+  padding: 0 var(--space-3);
+}
+
+#dialog-next {
+  grid-area: next;
+}
+
+#action-replay {
+  grid-column: skip / next;
+  grid-row: 3;
+  width: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -242,7 +279,7 @@ body.is-captured .bottom-dock .dialog-sheet {
   right: 0;
   bottom: 100%;
   height: 72px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.35));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.18));
   pointer-events: none;
 }
 
