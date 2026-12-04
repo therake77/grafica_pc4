@@ -282,11 +282,11 @@ label.sl{font:500 .78rem var(--mono);color:var(--ink-2);display:flex;flex-direct
   data-notes="Partimos de WebXR-demo2, una app simple: reconocía una sola imagen y le ponía encima un mapache a escala fija, sin voz ni animación. Lo convertimos en un tour de 7 paradas que reconoce cada póster, mantiene al guía estable y de pie, y lo hace hablar y moverse.">
   <div class="kicker reveal">Punto de partida</div>
   <h2 class="reveal" style="--i:1">Del demo original <span class="muted">(WebXR-demo2)</span> a un <span class="grad">tour completo</span></h2>
-  <div class="card cmp" style="padding:0">
+  <div class="card cmp" style="padding:0;margin:auto 0">
     <div class="cmp-row cmp-head reveal" style="--i:2"><span></span><span style="color:var(--before)">Repo original</span><span></span><span class="grad">Nuestro proyecto</span><span class="det">Qué cambió</span></div>
     <div class="cmp-row reveal" style="--i:3"><span class="lbl">Escaneo</span><b class="was">1 target</b><span class="arr">→</span><b class="now grad">7 pósters</b><span class="det">Reconocía una sola imagen → un solo targets.mind reconoce los 7 pósters de las asociaciones y elige al guía de cada uno</span></div>
     <div class="cmp-row reveal" style="--i:4"><span class="lbl">Modelo</span><b class="was">mapache</b><span class="arr">→</span><b class="now grad">guías 3D</b><span class="det">Un mapache fijo para todo → un guía por asociación (3 modelos), cargado recién cuando aparece su póster</span></div>
-    <div class="cmp-row reveal" style="--i:5"><span class="lbl">Tamaño</span><b class="was">escala fija</b><span class="arr">→</span><b class="now grad">1,60 m reales</b><span class="det">Escala 0,1 puesta a mano → medidas en metros de cada póster, con los pies del guía en el suelo</span></div>
+    <div class="cmp-row reveal" style="--i:5"><span class="lbl">Tamaño</span><b class="was">escala fija</b><span class="arr">→</span><b class="now grad">1,60 m aproximados</b><span class="det">Escala 0,1 puesta a mano → medidas en metros de cada póster, con los pies del guía en el suelo</span></div>
     <div class="cmp-row reveal" style="--i:6"><span class="lbl">Estabilidad</span><b class="was">filtro de MindAR</b><span class="arr">→</span><b class="now grad">3 etapas</b><span class="det">Solo el filtro por defecto → One-Euro en el marco del cuarto + zona muerta + slerp</span></div>
     <div class="cmp-row reveal" style="--i:7"><span class="lbl">Orientación</span><b class="was">póster</b><span class="arr">→</span><b class="now grad">gravedad + giro</b><span class="det">El modelo se inclinaba con el póster; ahora el «arriba» lo da el sensor del teléfono</span></div>
     <div class="cmp-row reveal" style="--i:8"><span class="lbl">Voz</span><b class="was">—</b><span class="arr">→</span><b class="now grad">32 clips</b><span class="det">Diálogo ElevenLabs en español con subtítulos</span></div>
@@ -296,13 +296,13 @@ label.sl{font:500 .78rem var(--mono);color:var(--ink-2);display:flex;flex-direct
 
 <!-- 4 · MULTI-TARGET + METROS -->
 <section class="slide" id="s-scan" data-sec="Código" data-who="1" data-t="35"
-  data-notes="wall-layout.js: wallRootTransform escala por 1/ancho del póster → todo en metros; holderPosition baja al guía al suelo con la altura del póster. [clic] framing.js: distancia para verlo de pies a cabeza. [clic] stops.json: un solo targets.mind con los 7 pósters (sin QR), el índice de cada uno y sus medidas.">
+  data-notes="Un solo escáner reconoce los 7 pósters y cada guía se carga recién cuando aparece su póster. Medimos cada póster en la facultad, así el guía de 1,60 m queda a escala real y con los pies en el suelo; con ?calibrate se ajustan esas medidas en sitio y la app dice a qué distancia pararse para ver al guía entero.">
   <div class="kicker reveal">Código · Escáner y colocación</div>
   <h2 class="reveal" style="--i:1">Un escáner, 7 pósters, guías <span class="grad">a tamaño real</span></h2>
   <div class="row">
-    <div class="col reveal" style="--i:2;flex:.85">
+    <div class="col reveal" style="--i:2;flex:.85;justify-content:center">
       <ul class="clean">
-        <li>Los 7 pósters se compilan en <b>un solo</b> <code class="i">targets.mind</code>; MindAR escucha todos a la vez y el guía se elige por el <code class="i">targetIndex</code> detectado (sin QR).</li>
+        <li>Los 7 pósters se compilan en <b>un solo</b> <code class="i">targets.mind</code>; MindAR escucha todos a la vez y el guía se elige por el <code class="i">targetIndex</code> detectado.</li>
         <li>Cada guía se construye la primera vez que se ve su póster y se reutiliza (carga perezosa, <code class="i">hideNodes: ["base"]</code> quita la peana de la figura).</li>
         <li>Las unidades de MindAR (1 = ancho del póster) se convierten a <b>metros</b>; con <code class="i">posterBottomHeightM</code> los pies del guía quedan en el suelo.</li>
         <li><code class="i">?calibrate</code>: panel en sitio para ancho impreso y altura del borde; el guía se recoloca en vivo.</li>
@@ -674,7 +674,7 @@ playEntrance().then(() =&gt; { player.start(); showDialog(player); });</pre></di
   <div class="grid grid-cols-4 lg:grid-cols-7 gap-3 mt-2 reveal" style="--i:2" id="gallery"></div>
   <div class="grid grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] gap-4 mt-4 reveal" style="--i:3">
     <div class="card p-4" id="pInfo"><h3>Pasa el cursor sobre un póster</h3><p>Ancho impreso, altura del borde y distancia recomendada para ver al guía entero.</p></div>
-    <div class="card p-4"><div class="grad text-4xl font-extrabold leading-none" data-count="7">0</div><div class="text-xs text-ink-3 mt-2">pósters reconocidos por un solo escáner, sin QR</div></div>
+    <div class="card p-4"><div class="grad text-4xl font-extrabold leading-none" data-count="7">0</div><div class="text-xs text-ink-3 mt-2">pósters reconocidos por un solo escáner</div></div>
     <div class="card p-4"><div class="grad text-4xl font-extrabold leading-none" data-count="32">0</div><div class="text-xs text-ink-3 mt-2">clips de voz en español con subtítulos</div></div>
     <div class="card p-4"><div class="grad text-4xl font-extrabold leading-none" data-count="62">0</div><div class="text-xs text-ink-3 mt-2">tests unitarios en verde (9 módulos puros)</div></div>
   </div>
@@ -682,13 +682,13 @@ playEntrance().then(() =&gt; { player.start(); showDialog(player); });</pre></di
 
 <!-- 12 · CIERRE -->
 <section class="slide cover" id="s-end" data-sec="Cierre" data-who="4" data-t="25"
-  data-notes="Logramos reconocer los pósters sin QR, un guía a tamaño real que no tiembla y un diálogo con voz. Queda pendiente una animación de entrada real y modelos con esqueleto. ¡Gracias!">
+  data-notes="Logramos reconocer los 7 pósters con un solo escáner, un guía a tamaño real que no tiembla y un diálogo con voz. Queda pendiente una animación de entrada real y modelos con esqueleto. ¡Gracias!">
   <div class="kicker reveal">Conclusiones</div>
   <h2 class="reveal" style="--i:1;font-size:clamp(2rem,4.4vw,3.8rem)">Lo que logramos <span class="grad">y lo que sigue</span></h2>
   <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-4">
     <div class="card reveal" style="--i:2">
       <ul class="clean todo">
-        <li><span class="check ok">✓</span><p>Reconocimiento del póster mismo (multi-target), sin depender de QR.</p></li>
+        <li><span class="check ok">✓</span><p>Reconocimiento de los 7 pósters con un solo escáner (multi-target).</p></li>
         <li><span class="check ok">✓</span><p>Guía a tamaño real, de pie sobre el suelo y vertical gracias al sensor de gravedad.</p></li>
         <li><span class="check ok">✓</span><p>Temblor de rotación −96.5 %, carga del cliente 4.1× menor.</p></li>
         <li><span class="check ok">✓</span><p>Diálogo con voz, subtítulos, pausa al perder el póster y animaciones procedurales.</p></li>
