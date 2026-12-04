@@ -1,13 +1,4 @@
-:root {
-  --bg: #111;
-  --fg: #fff;
-  --accent: #2e9e5b;
-  --surface: rgba(17, 17, 17, 0.85);
-  --border: rgba(255, 255, 255, 0.25);
-  --overlay: rgba(0, 0, 0, 0.75);
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
+/* Tokens (colors, radii, type) live in tokens.css, loaded before this file. */
 
 html {
   -webkit-tap-highlight-color: transparent;
@@ -91,7 +82,7 @@ button {
   border: none;
   border-radius: 999px;
   background: var(--accent);
-  color: var(--fg);
+  color: var(--on-accent);
   cursor: pointer;
 }
 
@@ -297,7 +288,7 @@ body.is-mock .bottom-dock {
   border: none;
   border-radius: 999px;
   background: var(--accent);
-  color: var(--fg);
+  color: var(--on-accent);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
