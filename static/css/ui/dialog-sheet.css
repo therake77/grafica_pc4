@@ -1,0 +1,241 @@
+/*
+ * Bottom dock and the guide's dialog sheet (views 5, 6 and 7 of the Penpot boards "Proyecto — N").
+ * #bottom-dock is a column glued to the bottom edge: the (normally hidden) demo buttons sit on top,
+ * the dialog sheet below them. ar-stop.js sets data-state="playing|paused|done" on the sheet.
+ */
+
+.bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none; /* only its visible children take taps: the camera view stays usable */
+}
+
+.bottom-dock > * {
+  pointer-events: auto;
+}
+
+/* ?mock pins a hint to the bottom edge (#mock-hint): lift the dock above it. */
+body.is-mock .bottom-dock {
+  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 639px) {
+  body.is-mock .bottom-dock {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* Greet, jump and photo mode: hidden in the tour, kept working if shown. */
+.dock-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+body.is-mock .dock-tools,
+body.is-dialog-open .dock-tools {
+  padding-bottom: 0;
+}
+
+.action-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body.is-talking .action-controls {
+  display: none;
+}
+
+/* The sheet: a .sheet (tokens.css) laid out inside the dock instead of fixed on its own. */
+.bottom-dock .dialog-sheet {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  font-family: var(--font);
+  animation: dialog-sheet-in 240ms var(--ease-out);
+}
+
+@media (min-width: 640px) {
+  .bottom-dock .dialog-sheet {
+    width: 560px;
+  }
+}
+
+/* Lifted over the mock hint, the sheet floats: round all its corners. */
+body.is-mock .bottom-dock .dialog-sheet {
+  width: min(560px, calc(100% - 24px));
+  padding-bottom: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sheet);
+}
+
+body.is-captured .bottom-dock .dialog-sheet {
+  display: none;
+}
+
+@keyframes dialog-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* Top row: the guide's chip. */
+.dialog-top {
+  display: flex;
+  align-items: center;
+}
+
+.dialog-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  background: var(--surface-raised);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.dialog-guide-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--accent-glow);
+}
+
+.dialog-sheet[data-state="paused"] .dialog-guide-dot {
+  background: var(--text-faint);
+  box-shadow: none;
+}
+
+/* The guide's line, or the note that replaces it when paused / done. */
+.dialog-text {
+  margin: 0;
+  font-size: var(--fs-subtitle);
+  font-weight: 500;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.dialog-sheet[data-state="paused"] .dialog-text,
+.dialog-sheet[data-state="done"] .dialog-text {
+  font-size: var(--fs-title);
+  color: var(--text-muted);
+}
+
+/* Status row: audio / pause / end on the left, n / total on the right. */
+.dialog-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 16px;
+  font-size: var(--fs-label);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.dialog-status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dialog-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.dialog-bars,
+.dialog-check {
+  display: none;
+}
+
+.dialog-sheet[data-status-icon="bars"] .dialog-bars {
+  display: inline-flex;
+}
+
+.dialog-sheet[data-status-icon="check"] .dialog-check {
+  display: block;
+}
+
+.dialog-check {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+.dialog-bars {
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.dialog-bars span {
+  width: 3px;
+  height: 100%;
+  border-radius: 1px;
+  background: var(--accent);
+  transform-origin: bottom;
+  animation: dialog-bar 900ms ease-in-out infinite alternate;
+}
+
+.dialog-bars span:nth-child(2) { animation-delay: -300ms; }
+.dialog-bars span:nth-child(3) { animation-delay: -600ms; }
+.dialog-bars span:nth-child(4) { animation-delay: -150ms; }
+
+@keyframes dialog-bar {
+  from { transform: scaleY(0.35); }
+  to { transform: scaleY(1); }
+}
+
+/* Actions: Omitir + Siguiente while playing, Escuchar otra vez when done, none when paused. */
+.dialog-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.dialog-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-dock .dialog-sheet {
+    animation: none;
+  }
+  /* Static bars of different heights. */
+  .dialog-bars span {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+  .dialog-bars span:nth-child(2),
+  .dialog-bars span:nth-child(4) {
+    transform: scaleY(1);
+  }
+}

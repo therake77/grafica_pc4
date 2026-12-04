@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/start.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/dialog-sheet.css') }}">
     <script type="importmap">
       {
         "imports": {
@@ -76,21 +77,54 @@
     </div>
 
     <div id="bottom-dock" class="bottom-dock" hidden>
-      <div id="dialog-box" class="dialog-box" hidden>
-        <p id="dialog-text" class="dialog-text" aria-live="polite"></p>
-        <div class="dialog-actions">
-          <button id="dialog-skip" type="button">Omitir</button>
-          <button id="dialog-next" type="button">Siguiente ›</button>
+      <div class="dock-tools">
+        <div id="action-controls" class="action-controls" role="toolbar" aria-label="Acciones del personaje" hidden>
+          <!-- Not offered in the tour: the guide bows and jumps on her own during the dialog. -->
+          <button id="action-greet" class="btn btn--primary" type="button" hidden>Saludar</button>
+          <button id="action-jump" class="btn btn--primary" type="button" hidden>Saltar</button>
         </div>
+        <button id="capture-btn" class="btn btn--primary capture-btn" type="button" hidden>Tomar foto</button>
+        <button id="return-camera-btn" class="btn btn--secondary return-camera-btn" type="button" hidden>Volver a cámara</button>
       </div>
-      <div id="action-controls" class="action-controls" role="toolbar" aria-label="Acciones del personaje" hidden>
-        <!-- Not offered in the tour: the guide bows and jumps on her own during the dialog. -->
-        <button id="action-greet" type="button" hidden>Saludar</button>
-        <button id="action-jump" type="button" hidden>Saltar</button>
-        <button id="action-replay" type="button" hidden>Escuchar otra vez</button>
-      </div>
-      <button id="capture-btn" class="capture-btn" type="button" hidden>Tomar foto</button>
-      <button id="return-camera-btn" class="return-camera-btn" type="button" hidden>Volver a cámara</button>
+
+      <!-- Guide's dialog (views 5–7): data-state is playing | paused | done, set by ar-stop.js. -->
+      <section id="dialog-box" class="sheet dialog-sheet" data-state="playing" aria-label="Diálogo del guía" hidden>
+        <div class="dialog-top">
+          <span id="dialog-guide" class="dialog-guide" hidden>
+            <span class="dialog-guide-dot" aria-hidden="true"></span>
+            <span id="dialog-guide-name"></span>
+          </span>
+        </div>
+        <p id="dialog-text" class="dialog-text" aria-live="polite"></p>
+        <div class="dialog-status">
+          <span class="dialog-status-label">
+            <span class="dialog-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <svg class="dialog-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="8 12.5 11 15.5 16 9.5"/>
+            </svg>
+            <span id="dialog-status"></span>
+          </span>
+          <span id="dialog-count" class="dialog-count"></span>
+        </div>
+        <div class="dialog-actions">
+          <button id="dialog-skip" class="btn btn--secondary" type="button">Omitir</button>
+          <button id="dialog-next" class="btn btn--primary" type="button">
+            Siguiente
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="13 6 19 12 13 18"/>
+            </svg>
+          </button>
+          <button id="action-replay" class="btn btn--primary btn--block" type="button" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <polyline points="3 3 3 8 8 8"/>
+            </svg>
+            Escuchar otra vez
+          </button>
+        </div>
+      </section>
     </div>
 
     <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse, botones o flechas: rotar · R: pausar mouse · P: siguiente póster · N: siguiente línea</p>
