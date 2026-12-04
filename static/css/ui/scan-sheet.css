@@ -8,17 +8,17 @@
 .scan-sheet {
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  /* Penpot: 48 px row, 21 px above and 32 px below (sheet 101 px tall). */
-  padding: var(--space-5) calc(var(--space-6) + env(safe-area-inset-right, 0px))
-    calc(var(--space-6) + var(--space-2) + env(safe-area-inset-bottom, 0px))
-    calc(var(--space-6) + env(safe-area-inset-left, 0px));
+  gap: var(--space-3);
+  /* Compact: 40 px row with 14 px around it (Penpot's 101 px sheet hid too much of the guide). */
+  padding: 14px calc(var(--space-4) + env(safe-area-inset-right, 0px))
+    calc(14px + env(safe-area-inset-bottom, 0px))
+    calc(var(--space-4) + env(safe-area-inset-left, 0px));
 }
 
 /* ?mock pins a keyboard hint to the bottom edge: lift the sheet above it and let it float. */
 body.is-mock .scan-sheet {
   bottom: calc(var(--mock-hint-room) + env(safe-area-inset-bottom, 0px));
-  padding-bottom: var(--space-5);
+  padding-bottom: 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sheet);
 }
@@ -42,8 +42,8 @@ body.is-captured .scan-sheet {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: var(--touch);
-  height: var(--touch);
+  width: 40px;
+  height: 40px;
   box-sizing: border-box;
   border: 1px solid var(--border);
   border-radius: var(--radius-box);
@@ -53,8 +53,8 @@ body.is-captured .scan-sheet {
 
 .scan-sheet__icon svg {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
 }
 
 .scan-sheet__accent {
@@ -71,13 +71,16 @@ body.is-captured .scan-sheet {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: var(--fs-button); /* 14 px, weight 500: no smaller body token */
+  font-size: 13px;
   font-weight: 500;
-  line-height: 1.43;
+  line-height: 1.35;
 }
 
 .scan-sheet__torch {
   flex: none;
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
 }
 
 /* Penpot view 3 shows a text-only pill; the icon stays in the markup for a later decision. */
@@ -121,8 +124,7 @@ body.is-captured .scan-sheet {
 .scan-sheet[data-kind="loading"],
 .scan-sheet[data-kind="failed"] {
   flex-direction: column;
-  gap: var(--space-4);
-  padding-top: var(--space-6);
+  gap: 10px;
   text-align: center;
 }
 
@@ -136,7 +138,7 @@ body.is-captured .scan-sheet {
 .scan-sheet[data-kind="loading"] .scan-sheet__text,
 .scan-sheet[data-kind="failed"] .scan-sheet__text {
   flex: none;
-  font-size: var(--fs-body);
+  font-size: var(--fs-button);
 }
 
 .scan-sheet[data-kind="loading"] .scan-sheet__progress {

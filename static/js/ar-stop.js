@@ -13,6 +13,7 @@ import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './aud
 import { createFrameThrottle, createOneEuroPoseFilter, createPoseStabilizer } from './pose-stabilizer.js';
 import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
 import { createHeader, headerView } from './header.js';
+import { createGlassTuner } from './glass.js';
 import { createScanSheet, loadingHint, scanHintDue, scanHintKind, scanHintText } from './scan-sheet.js';
 import {
   clearCaptureCanvas,
@@ -846,6 +847,9 @@ async function start() {
     gamma: 1,
     contrast: 1,
   });
+  // Adaptive glass: header and sheets get more transparent as the camera image gets darker.
+  const glass = createGlassTuner(document.documentElement);
+  setInterval(() => glass.update(filter.stats().mean), 300);
   const loader = controller.inputLoader;
   const load = loader.loadInput.bind(loader);
   loader.loadInput = (input) => {
