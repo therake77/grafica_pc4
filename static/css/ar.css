@@ -1,13 +1,5 @@
-:root {
-  --bg: #111;
-  --fg: #fff;
-  --accent: #2e9e5b;
-  --surface: rgba(17, 17, 17, 0.85);
-  --border: rgba(255, 255, 255, 0.25);
-  --overlay: rgba(0, 0, 0, 0.75);
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-}
+/* Tokens (colors, radii, type) live in tokens.css, loaded before this file. Components of the
+   tour UI have their own stylesheet in css/ui/. This file holds the page base and the dev tools. */
 
 html {
   -webkit-tap-highlight-color: transparent;
@@ -20,11 +12,11 @@ html, body {
   width: 100%;
   height: 100%;
   background: var(--bg);
-  color: var(--fg);
+  color: var(--text);
 }
 
 /* AR page: full-screen camera, no scrolling */
-body:not(.page) {
+body {
   position: relative;
   height: 100dvh;
   overflow: hidden;
@@ -49,19 +41,6 @@ body.is-captured .mindar-ui-scanning {
   display: none;
 }
 
-#stop-title {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 5;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 68px 10px;
-  text-align: center;
-  font-weight: 600;
-  background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
-  pointer-events: none;
-}
-
 button {
   font: inherit;
   touch-action: manipulation;
@@ -70,90 +49,72 @@ button {
   -webkit-touch-callout: none;
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
-  text-align: center;
-  background: var(--overlay);
-}
-
-.overlay button {
-  font-size: 1.1rem;
-  min-height: 44px;
-  padding: 12px 32px;
-  border: none;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--fg);
-  cursor: pointer;
-}
-
 [hidden] {
   display: none !important;
 }
 
+/*
+ * Dev tools (?mock, ?debug, ?calibrate). They take priority over the tour UI: they sit above
+ * the header and the bottom sheets (z-index 18+) and keep out of their way. The header owns the
+ * top --header-h px, the sheets the bottom edge. In ?mock the sheets are lifted by
+ * --mock-hint-room so the controls hint pinned to the bottom stays readable.
+ */
+body.is-mock {
+  --mock-hint-room: 56px;
+}
+
+@media (max-width: 639px) {
+  body.is-mock {
+    --mock-hint-room: 84px;
+  }
+}
+
+/* ?mock: zoom/rotate column, right edge below the header. */
 .mock-controls {
   position: fixed;
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  right: calc(12px + env(safe-area-inset-right, 0px));
-  z-index: 15;
+  top: calc(var(--header-h) + var(--space-3) + env(safe-area-inset-top, 0px));
+  right: calc(var(--space-3) + env(safe-area-inset-right, 0px));
+  z-index: 18;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
-.mock-controls button,
-.torch-toggle {
+.mock-controls button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 44px;
   min-height: 44px;
   padding: 10px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-box);
+  background: var(--surface-sheet);
+  color: var(--text);
   cursor: pointer;
   transition: transform 120ms var(--ease-out), background-color 120ms ease;
 }
 
-.mock-controls button:active,
-.torch-toggle:active,
-.bottom-dock button:active {
+.mock-controls button:active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .mock-controls button:hover,
-  .torch-toggle:hover {
-    background: rgba(38, 38, 38, 0.95);
-  }
-  .bottom-dock button:hover {
-    filter: brightness(1.08);
+  .mock-controls button:hover {
+    background: var(--surface-raised);
   }
 }
 
-.mock-controls button:focus-visible,
-.overlay button:focus-visible,
-.torch-toggle:focus-visible,
-.bottom-dock button:focus-visible {
+.mock-controls button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.mock-controls button[aria-pressed="true"],
-.torch-toggle[aria-pressed="true"] {
+.mock-controls button[aria-pressed="true"] {
+  border-color: transparent;
   background: var(--accent);
-  border-color: rgba(255, 255, 255, 0.45);
+  color: var(--on-accent);
 }
 
 .mock-controls button[aria-pressed="true"] .rotate-slash {
@@ -165,260 +126,114 @@ button {
   opacity: 0.85;
 }
 
-.mock-controls svg,
-.torch-toggle svg {
+.mock-controls svg {
   width: 20px;
   height: 20px;
   display: block;
 }
 
 .mock-scale-value {
-  padding: 4px 8px;
-  border-radius: 8px;
-  background: var(--surface);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  font-size: 0.78rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--space-2);
+  background: var(--surface-sheet);
+  font-size: var(--fs-label);
   font-variant-numeric: tabular-nums;
 }
 
-.mock-instructions {
-  max-width: 440px;
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  text-align: left;
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-.mock-instructions h2 {
-  margin: 0 0 8px;
-  font-size: 1rem;
-}
-
-.mock-instructions ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.mock-instructions li + li {
-  margin-top: 6px;
-}
-
-.mock-instructions kbd {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid var(--border);
-  font-family: inherit;
-  font-size: 0.85em;
-}
-
+/* ?mock: keyboard hint, bottom edge. */
 .mock-hint {
   position: fixed;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 10;
+  z-index: 18;
+  box-sizing: border-box;
   width: max-content;
   max-width: calc(100vw - 24px);
   margin: 0;
-  padding: 6px 12px;
+  padding: 6px var(--space-3);
+  border: 1px solid var(--border-strong);
   border-radius: 14px;
-  background: rgba(17, 17, 17, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  font-size: 0.76rem;
+  background: var(--surface-sheet);
+  font-size: var(--fs-label);
+  font-weight: 500;
   line-height: 1.3;
   text-align: center;
   pointer-events: none;
 }
 
-.scan-hint {
-  position: fixed;
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(17, 17, 17, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 0.85rem;
-  text-align: center;
-  pointer-events: none;
-}
-
-.torch-toggle {
-  position: fixed;
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  right: calc(12px + env(safe-area-inset-right, 0px));
-  z-index: 15;
-}
-
-.bottom-dock {
-  position: fixed;
-  left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 15;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: max-content;
-  max-width: calc(100vw - 24px);
-}
-
-body.is-mock .bottom-dock {
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
-}
-
-@media (max-width: 639px) {
-  body.is-mock .bottom-dock {
-    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-.action-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.bottom-dock button {
-  min-height: 44px;
-  padding: 10px 20px;
-  border: none;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--fg);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform 120ms var(--ease-out), filter 120ms ease;
-}
-
-.dialog-box {
-  flex-basis: 100%;
-  box-sizing: border-box;
-  width: min(560px, calc(100vw - 24px));
-  padding: 12px 14px 10px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-}
-
-.dialog-text {
-  margin: 0 0 8px;
-  font-size: 1.05rem;
-  line-height: 1.4;
-  white-space: normal;
-}
-
-.dialog-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.bottom-dock .dialog-actions button {
-  min-height: 36px;
-  padding: 6px 14px;
-  font-size: 0.9rem;
-}
-
-.bottom-dock .dialog-actions #dialog-skip {
-  background: transparent;
-  border: 1px solid var(--border);
-}
-
-body.is-talking .action-controls,
-body.is-captured .dialog-box {
-  display: none;
-}
-
-.bottom-dock .return-camera-btn {
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.voice-credit {
-  margin: 0;
-  font-size: 0.75rem;
-  opacity: 0.7;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .mock-controls button,
-  .torch-toggle,
-  .bottom-dock button {
+  .mock-controls button {
     transition: background-color 120ms ease;
   }
-  .mock-controls button:active,
-  .torch-toggle:active,
-  .bottom-dock button:active {
+  .mock-controls button:active {
     transform: none;
   }
 }
 
-/* Stop list page */
-.page main { max-width: 600px; margin: 0 auto; padding: 24px 16px; }
-.stop-list { padding: 0; list-style: none; }
-.stop-list a {
-  display: block;
-  margin: 8px 0;
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: #222;
-  color: var(--fg);
-  text-decoration: none;
-}
-
+/* ?debug: readout, left edge below the header (below the calibration panel when both are on). */
 .debug-readout {
   position: fixed;
-  top: calc(56px + env(safe-area-inset-top, 0px));
-  left: calc(8px + env(safe-area-inset-left, 0px));
-  z-index: 14;
+  top: calc(var(--header-h) + var(--space-2) + env(safe-area-inset-top, 0px));
+  left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
+  z-index: 18;
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--space-2));
   margin: 0;
-  padding: 6px 8px;
-  border-radius: 8px;
+  padding: 6px var(--space-2);
+  border-radius: var(--space-2);
   background: rgba(0, 0, 0, 0.7);
   color: #9fef9f;
   font: 0.72rem/1.35 ui-monospace, monospace;
-  white-space: pre;
+  white-space: pre-wrap;
   pointer-events: none;
 }
 
+body.is-mock .debug-readout {
+  max-width: calc(100vw - 2 * var(--space-2) - 44px - 2 * var(--space-3));
+}
+
+/* ?calibrate: panel, left edge below the header. In ?mock it leaves room for the control column. */
 .calibration-panel {
   position: fixed;
-  left: 50%;
-  bottom: calc(128px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 16;
-  width: min(92vw, 360px);
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: rgba(17, 17, 17, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  top: calc(var(--header-h) + var(--space-2) + env(safe-area-inset-top, 0px));
+  left: calc(var(--space-2) + env(safe-area-inset-left, 0px));
+  z-index: 19;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 2 * var(--space-2)));
+  padding: 10px var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-box);
+  background: var(--surface-sheet);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
   font-size: 0.85rem;
+}
+
+body.is-mock .calibration-panel {
+  width: min(360px, calc(100vw - 2 * var(--space-2) - 44px - 2 * var(--space-3)));
+}
+
+.calibration-panel button {
+  min-height: 32px;
+  padding: var(--space-1) 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--space-2);
+  background: var(--surface-raised);
+  color: var(--text);
+  cursor: pointer;
 }
 
 .cal-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   margin-bottom: 6px;
 }
 
 .cal-toggle {
-  padding: 4px 10px;
   font-size: 0.8rem;
 }
 
@@ -428,14 +243,11 @@ body.is-captured .dialog-box {
   opacity: 0.8;
 }
 
-/* Collapsed: a small tab in the top-left corner, out of the way of the guide. */
-.calibration-panel.collapsed {
-  top: calc(52px + env(safe-area-inset-top, 0px));
-  bottom: auto;
-  left: calc(8px + env(safe-area-inset-left, 0px));
-  transform: none;
+/* Collapsed: a small tab in the same corner, out of the way of the guide. */
+.calibration-panel.collapsed,
+body.is-mock .calibration-panel.collapsed {
   width: auto;
-  padding: 6px 8px 6px 10px;
+  padding: 6px var(--space-2) 6px 10px;
 }
 
 .calibration-panel.collapsed .cal-header {
@@ -455,14 +267,15 @@ body.is-captured .dialog-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   margin: 6px 0;
 }
 
 .cal-row {
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .cal-row button {
@@ -481,15 +294,19 @@ body.is-captured .dialog-box {
 
 .cal-actions {
   display: flex;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 .cal-actions button {
   flex: 1;
 }
 
-/* The folded calibration tab takes the top-left corner: move the ?debug readout below it. */
+/* ?debug + ?calibrate: the readout goes below the panel, folded (tab) or open. */
 body.is-calibrating .debug-readout {
-  top: calc(100px + env(safe-area-inset-top, 0px));
+  top: calc(var(--header-h) + 56px + env(safe-area-inset-top, 0px));
+}
+
+body.is-calibrating:has(.calibration-panel:not(.collapsed)) .debug-readout {
+  top: calc(var(--header-h) + 196px + env(safe-area-inset-top, 0px));
 }
