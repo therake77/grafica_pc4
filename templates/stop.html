@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/start.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/header.css') }}">
     <script type="importmap">
       {
         "imports": {
@@ -30,7 +31,16 @@
       <canvas id="capture-canvas" hidden></canvas>
     </div>
 
-    <header id="stop-title">{{ heading }}</header>
+    <header id="app-header" class="app-header">
+      <p class="app-header__overline">
+        <svg class="app-header__check" aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" fill="currentColor"/>
+          <polyline points="7.5 12.5 10.5 15.5 16.5 9" fill="none" stroke="var(--bg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="app-header-overline">Recorrido AR</span>
+      </p>
+      <p id="app-header-title" class="app-header__title">Buscando póster…</p>
+    </header>
 
     <div id="mock-controls" class="mock-controls" role="toolbar" aria-label="Controles de transformación" hidden>
       <button id="mock-zoom-in" type="button" aria-label="Agrandar">
