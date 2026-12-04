@@ -34,6 +34,8 @@ def main() -> None:
         chars = sum(len(line["text"]) for line in lines)
         total += chars
         out += [f"## {stop['name']} (`{stop['id']}`)", ""]
+        if stop.get("guideName"):
+            out += [f"**Guía:** {stop['guideName']}", ""]
         if stop.get("character"):
             out += [f"**Personaje:** {stop['character']}", ""]
         out += [f"{len(lines)} líneas · {chars} caracteres", ""]
