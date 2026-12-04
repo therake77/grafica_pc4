@@ -3,14 +3,14 @@
 ## Flujo
 
 ```text
-póster detectado → pose estable 300 ms → ENTRADA → DIÁLOGO → idle (Saludar / Saltar / Escuchar otra vez)
+póster detectado → pose estable 300 ms → ENTRADA → DIÁLOGO → idle (Escuchar otra vez)
 ```
 
 - **Entrada**: `playEntrance()` en `static/js/ar-stop.js`. Por ahora es una reverencia silenciosa (`greet`, 1.6 s). Cuando haya un modelo con rig, se reemplaza su cuerpo por un clip del glTF (`LoopOnce`, resolver en el evento `finished` del mixer); el resto no cambia.
 - **Diálogo**: `createDialogPlayer` (`static/js/dialog.js`) reproduce un clip por línea y cambia el subtítulo al terminar cada uno (`ended`). Si un clip falta o no carga, el subtítulo queda en pantalla su tiempo de lectura.
 - **Pérdida del póster**: `createLossDebounce(700)` ignora cortes breves de MindAR; pasado ese margen se pausa. Si vuelve antes de 8 s sigue donde quedó; si tarda más, repite la línea desde el inicio.
 - **Progreso por parada**: cambiar de póster pausa el diálogo anterior y lo retoma al volver. Un diálogo terminado (u omitido) no se repite: aparece **Escuchar otra vez**.
-- El modo foto y cambiar de pestaña pausan el diálogo. Mientras habla se ocultan Saludar/Saltar y el modelo hace una pose `talk` (rebote y balanceo leves).
+- El modo foto y cambiar de pestaña pausan el diálogo. Los botones Saludar, Saltar y Tomar foto están ocultos en el recorrido. Mientras habla, el modelo hace una pose `talk` (rebote y balanceo leves).
 - Teclado: `N` pasa a la siguiente línea.
 
 ## Escribir los textos

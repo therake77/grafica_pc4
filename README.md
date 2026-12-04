@@ -168,7 +168,7 @@ Print posters on **A3 matte paper** (`posterWidthM: 0.297`) with a solid white b
 
 ## Camera capture & interactive controls
 
-In real camera mode (`/stop/<id>`), **Tomar foto** freezes the current video frame (keeping the tracked pose if the poster is visible, or centering the character inside the camera frustum otherwise) and enables the unified transform and action controls (`+`/`−`, rotate left/right, touch/mouse drag, **Saludar**, **Saltar**, and **Volver a cámara**); see [camera-capture.md](.docs/frontend/camera-capture.md).
+Photo mode and the **Saludar** / **Saltar** buttons are hidden in the tour (the guide bows and jumps on her own during the dialog); the code is kept. When enabled, in real camera mode (`/stop/<id>`), **Tomar foto** freezes the current video frame (keeping the tracked pose if the poster is visible, or centering the character inside the camera frustum otherwise) and enables the unified transform and action controls (`+`/`−`, rotate left/right, touch/mouse drag, **Saludar**, **Saltar**, and **Volver a cámara**); see [camera-capture.md](.docs/frontend/camera-capture.md).
 
 ## Credits
 
