@@ -152,3 +152,10 @@ test('unlockAudio unlocks silently once without leaving audio muted', async () =
   assert.equal(audio.currentTime, 0);
   assert.equal(audio.muted, false);
 });
+
+test('unlockAudio keeps a sound muted by the mute switch muted', async () => {
+  const audio = createFakeAudio('/static/abc/audio/waifu/welcome.mp3');
+  audio.muted = true;
+  await unlockAudio(audio);
+  assert.equal(audio.muted, true);
+});

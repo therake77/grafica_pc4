@@ -206,10 +206,11 @@ export const DIALOG_PAUSED_TEXT = 'Vuelve a apuntar al póster para continuar.';
  *   index:     the current line (0-based); total: number of lines
  *   lineText:  the current line's subtitle; hasAudio: false when the line has no clip (main.py)
  *   guideName: the guide's name for the chip; anything but a non-empty string hides the chip
+ *   muted:     the mute switch is on (sound.js): the line plays silently, subtitles only
  * Returns null while the sheet has nothing to show (dialog never started). A skipped dialog
  * ('stopped') looks the same as a finished one.
  */
-export function dialogView({ state, index = 0, total = 0, lineText = '', hasAudio = true, guideName = null } = {}) {
+export function dialogView({ state, index = 0, total = 0, lineText = '', hasAudio = true, guideName = null, muted = false } = {}) {
   let sheet = null;
   if (state === 'playing' || state === 'paused') sheet = state;
   else if (state === 'done' || state === 'stopped') sheet = 'done';
@@ -223,12 +224,15 @@ export function dialogView({ state, index = 0, total = 0, lineText = '', hasAudi
     counter: sheet === 'done' || total <= 0 ? null : `${line} / ${total}`,
   };
   if (sheet === 'playing') {
-    const audio = hasAudio !== false;
+    const audio = hasAudio !== false && !muted;
+    let status = 'Reproduciendo audio';
+    if (hasAudio === false) status = 'Solo subtítulos';
+    else if (muted) status = 'Silenciado';
     return {
       ...view,
       text: lineText,
       note: false,
-      status: audio ? 'Reproduciendo audio' : 'Solo subtítulos',
+      status,
       statusIcon: audio ? 'bars' : null,
       buttons: { skip: true, next: true, replay: false },
     };
