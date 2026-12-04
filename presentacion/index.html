@@ -279,24 +279,24 @@ label.sl{font:500 .78rem var(--mono);color:var(--ink-2);display:flex;flex-direct
 
 <!-- 2 · ANTES / DESPUÉS -->
 <section class="slide" id="s-ba" data-sec="Punto de partida" data-who="1" data-t="30"
-  data-notes="Partimos de un demo que ponía un modelo sobre un solo póster A4, sin estabilización, voz ni animación. Lo convertimos en un tour de 7 paradas que reconoce cada póster, mantiene al guía estable y de pie, y lo hace hablar y moverse.">
+  data-notes="Partimos de WebXR-demo2, una app simple: reconocía una sola imagen y le ponía encima un mapache a escala fija, sin voz ni animación. Lo convertimos en un tour de 7 paradas que reconoce cada póster, mantiene al guía estable y de pie, y lo hace hablar y moverse.">
   <div class="kicker reveal">Punto de partida</div>
   <h2 class="reveal" style="--i:1">Del demo original <span class="muted">(WebXR-demo2)</span> a un <span class="grad">tour completo</span></h2>
   <div class="card cmp" style="padding:0">
     <div class="cmp-row cmp-head reveal" style="--i:2"><span></span><span style="color:var(--before)">Repo original</span><span></span><span class="grad">Nuestro proyecto</span><span class="det">Qué cambió</span></div>
-    <div class="cmp-row reveal" style="--i:3"><span class="lbl">Pósters</span><b class="was">1 · A4</b><span class="arr">→</span><b class="now grad">7 · A1/A2</b><span class="det">Un póster de 21 cm → 7 asociaciones calibradas en sitio</span></div>
-    <div class="cmp-row reveal" style="--i:4"><span class="lbl">Escaneo</span><b class="was">1 target</b><span class="arr">→</span><b class="now grad">multi-target</b><span class="det">Un .mind por parada → un solo targets.mind, sin QR</span></div>
-    <div class="cmp-row reveal" style="--i:5"><span class="lbl">Filtro de pose</span><b class="was">β = 10</b><span class="arr">→</span><b class="now grad">3 etapas</b><span class="det">One-Euro en el marco del cuarto + zona muerta + slerp</span></div>
-    <div class="cmp-row reveal" style="--i:6"><span class="lbl">Orientación</span><b class="was">póster</b><span class="arr">→</span><b class="now grad">gravedad + giro</b><span class="det">La inclinación venía del póster; ahora del sensor del teléfono</span></div>
-    <div class="cmp-row reveal" style="--i:7"><span class="lbl">Voz</span><b class="was">—</b><span class="arr">→</span><b class="now grad">32 clips</b><span class="det">Diálogo ElevenLabs en español con subtítulos</span></div>
-    <div class="cmp-row reveal" style="--i:8"><span class="lbl">Animación</span><b class="was">estática</b><span class="arr">→</span><b class="now grad">procedural</b><span class="det">Respirar, balanceo, hablar, reverencia y salto</span></div>
-    <div class="cmp-row reveal" style="--i:9"><span class="lbl">Tests</span><b class="was">0</b><span class="arr">→</span><b class="now grad">62</b><span class="det">9 suites con node --test, todas en verde</span></div>
+    <div class="cmp-row reveal" style="--i:3"><span class="lbl">Escaneo</span><b class="was">1 target</b><span class="arr">→</span><b class="now grad">7 pósters</b><span class="det">Reconocía una sola imagen → un solo targets.mind reconoce los 7 pósters de las asociaciones y elige al guía de cada uno</span></div>
+    <div class="cmp-row reveal" style="--i:4"><span class="lbl">Modelo</span><b class="was">mapache</b><span class="arr">→</span><b class="now grad">guías 3D</b><span class="det">Un mapache fijo para todo → un guía por asociación (3 modelos), cargado recién cuando aparece su póster</span></div>
+    <div class="cmp-row reveal" style="--i:5"><span class="lbl">Tamaño</span><b class="was">escala fija</b><span class="arr">→</span><b class="now grad">1,60 m reales</b><span class="det">Escala 0,1 puesta a mano → medidas en metros de cada póster, con los pies del guía en el suelo</span></div>
+    <div class="cmp-row reveal" style="--i:6"><span class="lbl">Estabilidad</span><b class="was">filtro de MindAR</b><span class="arr">→</span><b class="now grad">3 etapas</b><span class="det">Solo el filtro por defecto → One-Euro en el marco del cuarto + zona muerta + slerp</span></div>
+    <div class="cmp-row reveal" style="--i:7"><span class="lbl">Orientación</span><b class="was">póster</b><span class="arr">→</span><b class="now grad">gravedad + giro</b><span class="det">El modelo se inclinaba con el póster; ahora el «arriba» lo da el sensor del teléfono</span></div>
+    <div class="cmp-row reveal" style="--i:8"><span class="lbl">Voz</span><b class="was">—</b><span class="arr">→</span><b class="now grad">32 clips</b><span class="det">Diálogo ElevenLabs en español con subtítulos</span></div>
+    <div class="cmp-row reveal" style="--i:9"><span class="lbl">Animación</span><b class="was">estática</b><span class="arr">→</span><b class="now grad">procedural</b><span class="det">El mapache no se movía → el guía respira, se balancea, habla, hace reverencia y salta</span></div>
   </div>
 </section>
 
 <!-- 4 · MULTI-TARGET + METROS -->
 <section class="slide" id="s-scan" data-sec="Código" data-who="1" data-t="30"
-  data-notes="Un solo escáner reconoce los 7 pósters, sin QR. Pasamos las unidades de MindAR a metros para que el guía mida 1,60 m y tenga los pies en el suelo, no flotando delante del póster.">
+  data-notes="Un solo escáner reconoce los 7 pósters, sin QR, y cada guía se carga recién cuando aparece su póster. Medimos cada póster en la facultad, así el guía de 1,60 m queda a escala real y con los pies en el suelo; con ?calibrate se ajustan esas medidas en sitio y la app dice a qué distancia pararse para ver al guía entero.">
   <div class="kicker reveal">Código · Escáner y colocación</div>
   <h2 class="reveal" style="--i:1">Un escáner, 7 pósters, guías <span class="grad">a tamaño real</span></h2>
   <div class="row">
@@ -694,11 +694,10 @@ playEntrance().then(() =&gt; { player.start(); showDialog(player); });</pre></di
         <li><span class="check ok">✓</span><p>Diálogo con voz, subtítulos, pausa al perder el póster y animaciones procedurales.</p></li>
       </ul>
     </div>
-    <div class="card reveal" style="--i:3">
+    <div class="card reveal" style="--i:3;display:flex;align-items:center">
       <ul class="clean todo">
         <li><span class="check"></span><p>Animación de entrada real (hoy: reverencia de marcador de posición).</p></li>
         <li><span class="check"></span><p>Modelo con esqueleto y proporciones humanas por asociación.</p></li>
-        <li><span class="check"></span><p>Medir el alcance real de los pósters A4 con <code class="i">/range-test</code>.</p></li>
       </ul>
     </div>
   </div>
