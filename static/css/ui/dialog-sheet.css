@@ -60,18 +60,25 @@ body.is-talking .action-controls {
   bottom: auto;
   width: 100%;
   transform: none;
-  /* Compact: three rows (chip + counter, the line, status + buttons) so the guide stays visible.
+  /* Compact (<= 20 % of a phone screen): chip, counter and buttons in one row, the line below.
      .dialog-status and .dialog-actions dissolve into the grid (display: contents). */
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: 1fr auto auto auto;
   grid-template-areas:
-    "guide guide count"
-    "text  text  text"
-    "label skip  next";
+    "guide count skip next"
+    "text  text  text text";
   align-items: center;
   column-gap: var(--space-2);
-  row-gap: 10px;
-  padding: 14px var(--space-4) calc(14px + env(safe-area-inset-bottom, 0px));
+  row-gap: var(--space-1);
+  padding: 6px var(--space-3) calc(6px + env(safe-area-inset-bottom, 0px));
+  /* Transparent: the camera stays visible; a dark outline keeps the text readable. */
+  border: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px #000;
+  --text-muted: #fff;
   font-family: var(--font);
   animation: dialog-sheet-in 240ms var(--ease-out);
 }
@@ -85,9 +92,7 @@ body.is-talking .action-controls {
 /* Lifted over the mock hint, the sheet floats: round all its corners. */
 body.is-mock .bottom-dock .dialog-sheet {
   width: min(480px, calc(100% - 24px));
-  padding-bottom: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sheet);
+  padding-bottom: 6px;
 }
 
 body.is-captured .bottom-dock .dialog-sheet {
@@ -114,8 +119,8 @@ body.is-captured .bottom-dock .dialog-sheet {
   align-items: center;
   gap: 6px;
   box-sizing: border-box;
-  height: 24px;
-  padding: 0 10px;
+  height: 22px;
+  padding: 0 var(--space-2);
   border: 1px solid var(--border);
   border-radius: var(--radius-chip);
   background: var(--surface-raised);
@@ -141,16 +146,16 @@ body.is-captured .bottom-dock .dialog-sheet {
 .dialog-text {
   grid-area: text;
   margin: 0;
-  font-size: var(--fs-body);
-  font-weight: 500;
-  line-height: 1.38;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
   overflow-wrap: break-word;
 }
 
 .dialog-sheet[data-state="paused"] .dialog-text,
 .dialog-sheet[data-state="done"] .dialog-text {
-  font-size: var(--fs-button);
-  color: var(--text-muted);
+  font-size: var(--fs-label);
 }
 
 /* Status: audio / pause / end goes to the bottom-left cell, n / total to the top-right one. */
@@ -161,15 +166,9 @@ body.is-captured .bottom-dock .dialog-sheet {
   color: var(--text-muted);
 }
 
+/* No room for the status line in the compact sheet. */
 .dialog-status-label {
-  grid-area: label;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  font-size: var(--fs-overline);
-  color: var(--text-muted);
-  white-space: nowrap;
+  display: none;
 }
 
 .dialog-count {
@@ -181,64 +180,21 @@ body.is-captured .bottom-dock .dialog-sheet {
   font-variant-numeric: tabular-nums;
 }
 
-.dialog-bars,
-.dialog-check {
-  display: none;
-}
-
-.dialog-sheet[data-status-icon="bars"] .dialog-bars {
-  display: inline-flex;
-}
-
-.dialog-sheet[data-status-icon="check"] .dialog-check {
-  display: block;
-}
-
-.dialog-check {
-  width: 14px;
-  height: 14px;
-  color: var(--accent);
-}
-
-.dialog-bars {
-  align-items: flex-end;
-  gap: 2px;
-  height: 12px;
-}
-
-.dialog-bars span {
-  width: 3px;
-  height: 100%;
-  border-radius: 1px;
-  background: var(--accent);
-  transform-origin: bottom;
-  animation: dialog-bar 900ms ease-in-out infinite alternate;
-}
-
-.dialog-bars span:nth-child(2) { animation-delay: -300ms; }
-.dialog-bars span:nth-child(3) { animation-delay: -600ms; }
-.dialog-bars span:nth-child(4) { animation-delay: -150ms; }
-
-@keyframes dialog-bar {
-  from { transform: scaleY(0.35); }
-  to { transform: scaleY(1); }
-}
-
-/* Actions, bottom-right: Omitir + Siguiente while playing, Escuchar otra vez when done, none
-   when paused. Compact 40 px buttons (the whole sheet is the tap target's neighbourhood). */
+/* Actions, top-right: Omitir + Siguiente while playing, Escuchar otra vez when done, none
+   when paused. Compact 32 px buttons to keep the sheet low. */
 .dialog-actions {
   display: contents;
 }
 
 .dialog-actions .btn {
-  min-height: 40px;
-  padding: 0 var(--space-4);
-  font-size: 13px;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-label);
 }
 
 .dialog-actions .btn svg {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
 }
 
 #dialog-skip {
@@ -252,7 +208,7 @@ body.is-captured .bottom-dock .dialog-sheet {
 
 #action-replay {
   grid-column: skip / next;
-  grid-row: 3;
+  grid-row: 1;
   width: auto;
 }
 
@@ -260,29 +216,4 @@ body.is-captured .bottom-dock .dialog-sheet {
   .bottom-dock .dialog-sheet {
     animation: none;
   }
-  /* Static bars of different heights. */
-  .dialog-bars span {
-    animation: none;
-    transform: scaleY(0.6);
-  }
-  .dialog-bars span:nth-child(2),
-  .dialog-bars span:nth-child(4) {
-    transform: scaleY(1);
-  }
-}
-
-/* Penpot boards darken the camera above the sheet (the 256 px scrim at the bottom edge). */
-.bottom-dock .dialog-sheet::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 72px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.18));
-  pointer-events: none;
-}
-
-body.is-mock .bottom-dock .dialog-sheet::before {
-  display: none;
 }
