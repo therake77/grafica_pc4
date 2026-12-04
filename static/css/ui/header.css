@@ -10,9 +10,8 @@
   right: 0;
   z-index: 5;
   box-sizing: border-box;
-  height: calc(72px + env(safe-area-inset-top, 0px));
-  /* Side padding keeps the centered text clear of the controls pinned to the top-right corner. */
-  padding: env(safe-area-inset-top, 0px) calc(var(--touch) + var(--space-4)) 0;
+  height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) var(--space-6) 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -30,43 +29,59 @@
 }
 
 .app-header__overline,
-.app-header__title {
-  max-width: 100%;
-  margin: 0;
+.app-header__title span {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .app-header__overline {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-1);
+  max-width: 100%;
+  margin: 0;
   font-size: var(--fs-overline);
   font-weight: 500;
   line-height: 1.4;
+  color: var(--text-overline);
+}
+
+/* No stop yet ("Recorrido AR"): the overline is just a label, not a status. */
+.app-header.is-searching .app-header__overline {
   color: var(--text-muted);
+}
+
+/* Title row: "✓ Astronomía" while the detected poster's guide loads (view 4). */
+.app-header__title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  margin: 0;
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .app-header__check {
   display: none;
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   color: var(--info);
-}
-
-.app-header.is-detected .app-header__overline {
-  color: var(--text-overline);
 }
 
 .app-header.is-detected .app-header__check {
   display: block;
 }
 
-.app-header__title {
-  font-size: var(--fs-title);
-  font-weight: 700;
-  line-height: 1.3;
+/* Penpot boards darken the camera under the bar (a 128 px scrim from the top edge). */
+.app-header::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 56px;
+  background: linear-gradient(rgba(0, 0, 0, 0.3), transparent);
+  pointer-events: none;
 }

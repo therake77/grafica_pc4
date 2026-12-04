@@ -10,6 +10,7 @@ test('scanning without a paused dialog: tour overline, searching title', () => {
       overline: 'Recorrido AR',
       title: 'Buscando póster…',
       detected: false,
+      searching: true,
     });
   }
 });
@@ -19,6 +20,7 @@ test('scanning with a paused dialog: paused overline, stop name', () => {
     overline: 'Diálogo en pausa',
     title: stopName,
     detected: false,
+    searching: false,
   });
 });
 
@@ -28,6 +30,7 @@ test('loading: poster detected with the check, stop name', () => {
       overline: 'Póster detectado',
       title: stopName,
       detected: true,
+      searching: false,
     });
   }
 });
@@ -38,6 +41,7 @@ test('viewing: "Estás viendo", stop name, whatever the dialog state', () => {
       overline: 'Estás viendo',
       title: stopName,
       detected: false,
+      searching: false,
     });
   }
 });
@@ -57,7 +61,7 @@ function fakeDom() {
       text = v;
     },
   });
-  const classes = new Set();
+  const classes = new Set(['is-searching']);
   const root = {
     classList: {
       contains: (c) => classes.has(c),
@@ -79,10 +83,11 @@ test('createHeader only touches the DOM when something changes', () => {
   assert.deepEqual(writes, [], 'server markup already shows the scanning state');
 
   header.update(headerView({ phase: 'loading', stopName }));
-  assert.deepEqual(writes, ['overline', 'title', 'class']);
+  assert.deepEqual(writes, ['overline', 'title', 'class', 'class']);
   assert.equal(dom.overline.textContent, 'Póster detectado');
   assert.equal(dom.title.textContent, stopName);
   assert.ok(classes.has('is-detected'));
+  assert.ok(!classes.has('is-searching'));
 
   writes.length = 0;
   header.update(headerView({ phase: 'loading', stopName }));
