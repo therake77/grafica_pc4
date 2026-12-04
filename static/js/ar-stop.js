@@ -12,6 +12,7 @@ import { createDialogPlayer, createLossDebounce, dialogAudioPath } from './dialo
 import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './audio.js';
 import { createFrameThrottle, createOneEuroPoseFilter, createPoseStabilizer } from './pose-stabilizer.js';
 import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
+import { createHeader, headerView } from './header.js';
 import {
   clearCaptureCanvas,
   computeFallbackPose,
@@ -69,7 +70,11 @@ const dialogNextBtn = document.getElementById('dialog-next');
 const dialogSkipBtn = document.getElementById('dialog-skip');
 const captureBtn = document.getElementById('capture-btn');
 const returnCameraBtn = document.getElementById('return-camera-btn');
-const stopTitle = document.getElementById('stop-title');
+const header = createHeader({
+  root: document.getElementById('app-header'),
+  overline: document.getElementById('app-header-overline'),
+  title: document.getElementById('app-header-title'),
+});
 const calPanel = document.getElementById('calibration-panel');
 const calStop = document.getElementById('cal-stop');
 const calW = document.getElementById('cal-w');
@@ -631,7 +636,6 @@ async function start() {
 
   const announce = () => {
     stopShown = true;
-    stopTitle.textContent = stop.name;
     document.title = stop.name;
     scanHint.hidden = true;
     if (isCalibrating) renderCalibration();
@@ -1130,6 +1134,15 @@ async function start() {
     }
     paintDebug(now);
     updateDialog(visible, now);
+    const seenStop = activeIdx === -1 ? null : anchorEntries[activeIdx].stop;
+    const loading = seenStop !== null && !readyGuides.has(seenStop.id);
+    header.update(
+      headerView({
+        phase: visible ? 'viewing' : loading ? 'loading' : 'scanning',
+        stopName: loading ? seenStop.name : stop.name,
+        dialogState: dialogs.get(stop.id)?.state,
+      }),
+    );
 
     if (isMock) {
       const { yaw, pitch } = mockTransform.get();

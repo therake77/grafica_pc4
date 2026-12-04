@@ -1,0 +1,72 @@
+/*
+ * Top bar (header.js): status overline above the stop's name. Views 2, 4, 5, 6 and 7 of
+ * the Penpot boards "Proyecto — N". No buttons; taps go through to the AR view.
+ */
+
+.app-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  box-sizing: border-box;
+  height: calc(72px + env(safe-area-inset-top, 0px));
+  /* Side padding keeps the centered text clear of the controls pinned to the top-right corner. */
+  padding: env(safe-area-inset-top, 0px) calc(var(--touch) + var(--space-4)) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0 0 var(--radius-box) var(--radius-box);
+  background: var(--surface-header);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  color: var(--text);
+  font-family: var(--font);
+  text-align: center;
+  pointer-events: none;
+}
+
+.app-header__overline,
+.app-header__title {
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-header__overline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
+.app-header__check {
+  display: none;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--info);
+}
+
+.app-header.is-detected .app-header__overline {
+  color: var(--text-overline);
+}
+
+.app-header.is-detected .app-header__check {
+  display: block;
+}
+
+.app-header__title {
+  font-size: var(--fs-title);
+  font-weight: 700;
+  line-height: 1.3;
+}
