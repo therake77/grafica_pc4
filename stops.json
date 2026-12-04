@@ -28,11 +28,7 @@
         { "text": "¡Hola, mundo! Bienvenido a ACECOM, la Asociación Científica Especializada en Computación." },
         { "text": "Somos estudiantes, investigadores y profesionales apasionados por impulsar la investigación, la tecnología y el emprendimiento desde la UNI hacia la sociedad." },
         { "text": "Desarrollamos proyectos profesionales reales, organizamos ponencias y talleres de primer nivel ¡y participamos en competencias!" },
-        { "text": "Si amas programar e innovar, ¡este es tu equipo!" },
-        { "text": "¿Quieres compilar tu futuro con nosotros? ¡Genial! Al inicio de cada ciclo anunciamos nuestra convocatoria por áreas de interés." },
-        { "text": "Como miembros activos solo podemos aceptar a estudiantes de la Facultad de Ciencias de la UNI, ¡pero hey!" },
-        { "text": "Si eres de otra facultad o institución, escríbenos igual para armar alianzas y colaboraciones." },
-        { "text": "¡Nos vemos en el próximo commit!", "gesture": "jump" }
+        { "text": "Si amas programar e innovar, ¡este es tu equipo!", "gesture": "jump" }
       ]
     },
     {
@@ -56,10 +52,7 @@
         { "text": "¡Hola, hola! Bienvenido a AEDICI, la Agrupación Estudiantil de Divulgación Científica Isaac Asimov." },
         { "text": "Somos un grupo dinámico de la Facultad de Ciencias dedicado a difundir la ciencia y la carrera de Química." },
         { "text": "Organizamos charlas, cursos, la bienvenida de cachimbos, visitas guiadas a laboratorios ¡y vamos a colegios y ferias para despertar vocaciones científicas!" },
-        { "text": "¡Aquí mezclamos curiosidad y buena onda!" },
-        { "text": "¿Te gustaría formar parte de esta fórmula? ¡Genial! Abrimos convocatoria cada ciclo o gestión, así que estate muy atento." },
-        { "text": "Participar es súper activo: puedes sumarte organizando talleres, haciendo demostraciones de experimentos o exponiendo algún tema de ciencia o química que te apasione." },
-        { "text": "¡AEDICI te recibe con los brazos abiertos! ¡Nos vemos en el lab!", "gesture": "jump" }
+        { "text": "¡Aquí mezclamos curiosidad y buena onda!", "gesture": "jump" }
       ]
     },
     {
@@ -83,11 +76,7 @@
         { "text": "Somos estudiantes y egresados de Física de la UNI que amamos explorar el cosmos, difundir la astronomía teórica y experimental," },
         { "text": "¡y apoyar en el Observatorio Astronómico OA-UNI!" },
         { "text": "Muchísimos exmiembros hoy investigan en el IGP, CONIDA y centros internacionales." },
-        { "text": "Si te emocionan las estrellas y los telescopios, ¡aquí vas a brillar con luz propia!" },
-        { "text": "¿Quieres unirte a nuestra tripulación? Al inicio de cada periodo lanzamos nuestra convocatoria general en redes, la web y la facultad." },
-        { "text": "Para ser miembro oficial debes ser estudiante o egresado de la Facultad de Ciencias de la UNI, ¡pero ojo!" },
-        { "text": "Si vienes de otro lado, igual puedes participar en todas nuestras actividades y observaciones." },
-        { "text": "¡Te esperamos bajo las estrellas!", "gesture": "jump" }
+        { "text": "Si te emocionan las estrellas y los telescopios, ¡aquí vas a brillar con luz propia!", "gesture": "jump" }
       ]
     },
     {
@@ -112,11 +101,7 @@
         { "text": "Somos estudiantes fascinados por el lado teórico de la Física que buscamos profundizar y compartir conocimientos." },
         { "text": "Armamos subgrupos de estudio, organizamos seminarios" },
         { "text": "¡y somos anfitriones del workshop «Física Teórica en el Río Rímac», que ya lleva 18 ediciones conectando a académicos y estudiantes!" },
-        { "text": "¡El punto perfecto para mentes curiosas!" },
-        { "text": "¿Te gustaría sumergirte en la teoría con nosotros?" },
-        { "text": "Al inicio de cada ciclo abrimos convocatorias creando grupos de estudio para que te integres a nuestra dinámica y seas evaluado para ser miembro oficial." },
-        { "text": "Además, siempre puedes venir a nuestras charlas y seminarios abiertos para conversar con nosotros." },
-        { "text": "¡Anímate a pasarte por alguna sesión! ¡Hasta pronto!", "gesture": "jump" }
+        { "text": "¡El punto perfecto para mentes curiosas!", "gesture": "jump" }
       ]
     },
     {
@@ -141,11 +126,7 @@
         { "text": "Somos estudiantes apasionados por los números que buscamos sacar la mate de las aulas y compartirla con todos." },
         { "text": "Nos encanta investigar y explorar nuevas ramas mediante Seminarios de Divulgación, talleres, minicursos," },
         { "text": "donde destacadas investigadoras comparten sus experiencias en la ciencia." },
-        { "text": "Si te da curiosidad este mundo, ¡este es tu lugar!" },
-        { "text": "¿Te animas a venir? ¡Participar es facilísimo!" },
-        { "text": "Todos nuestros eventos y talleres son libres y gratuitos, y los organizamos generalmente los jueves a las 2 de la tarde." },
-        { "text": "Si quieres unirte oficialmente al equipo, solo acércate a nuestro salón en el sótano del pabellón R1 para contarte los requisitos." },
-        { "text": "¡Te esperamos el jueves, no faltes! ¡Chau, chau!", "gesture": "jump" }
+        { "text": "Si te da curiosidad este mundo, ¡este es tu lugar!", "gesture": "jump" }
       ]
     },
     {
@@ -170,11 +151,7 @@
         { "text": "Combinamos electrónica, mecánica y óptica para medir y controlar variables físicas, químicas y biológicas." },
         { "text": "Creamos proyectos de robótica, automatización, IoT con Inteligencia Artificial, óptica avanzada" },
         { "text": "¡y hasta tecnología aeroespacial diseñando pequeños satélites!" },
-        { "text": "Además, compartimos todo en ferias y talleres abiertos. ¡Transformamos ideas en innovación!" },
-        { "text": "¿Listo para encender los motores y unirte? Al inicio de cada año académico lanzamos nuestra convocatoria general." },
-        { "text": "Para ser miembro oficial esperamos que seas estudiante o egresado de la UNI, ¡pero no te preocupes!" },
-        { "text": "Si eres de otro lado, igual tienes las puertas abiertas para participar en nuestras actividades y talleres." },
-        { "text": "¡Ven a construir el futuro con nosotros!", "gesture": "jump" }
+        { "text": "Además, compartimos todo en ferias y talleres abiertos. ¡Transformamos ideas en innovación!", "gesture": "jump" }
       ]
     },
     {
@@ -198,11 +175,7 @@
         { "text": "¡Holis, holis! Bienvenido a Física Recreativa, la AEFR-UNI." },
         { "text": "Demostramos lo genial que es la ciencia con experimentos súper divertidos de mecánica, fluidos, electromagnetismo y óptica." },
         { "text": "Llevamos talleres a colegios, vamos a ferias científicas ¡y le ponemos toda la magia a la Expociencia de la facultad!" },
-        { "text": "Aquí aplicas la teoría en proyectos reales y mejoras tus habilidades exponiendo. ¡Es pura diversión científica!" },
-        { "text": "¿Quieres experimentar con nosotros? ¡Yupi!" },
-        { "text": "Si eres alumno de la UNI y quieres postular, escríbenos a nuestras redes o búscanos directo en el salón R1 360." },
-        { "text": "Y si nos escuchas desde un colegio o evento y quieres que llevemos nuestros talleres y experimentos, ¡contáctanos por redes o teléfono!" },
-        { "text": "¡Date una vuelta! ¡Chau, chau!", "gesture": "jump" }
+        { "text": "Aquí aplicas la teoría en proyectos reales y mejoras tus habilidades exponiendo. ¡Es pura diversión científica!", "gesture": "jump" }
       ]
     }
   ]
