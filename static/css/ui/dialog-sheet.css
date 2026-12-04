@@ -23,13 +23,7 @@
 
 /* ?mock pins a hint to the bottom edge (#mock-hint): lift the dock above it. */
 body.is-mock .bottom-dock {
-  bottom: calc(56px + env(safe-area-inset-bottom, 0px));
-}
-
-@media (max-width: 639px) {
-  body.is-mock .bottom-dock {
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-  }
+  bottom: calc(var(--mock-hint-room) + env(safe-area-inset-bottom, 0px));
 }
 
 /* Greet, jump and photo mode: hidden in the tour, kept working if shown. */
@@ -238,4 +232,20 @@ body.is-captured .bottom-dock .dialog-sheet {
   .dialog-bars span:nth-child(4) {
     transform: scaleY(1);
   }
+}
+
+/* Penpot boards darken the camera above the sheet (the 256 px scrim at the bottom edge). */
+.bottom-dock .dialog-sheet::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 72px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+
+body.is-mock .bottom-dock .dialog-sheet::before {
+  display: none;
 }

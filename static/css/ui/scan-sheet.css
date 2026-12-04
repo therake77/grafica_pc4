@@ -9,8 +9,25 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding-left: calc(var(--space-6) + env(safe-area-inset-left, 0px));
-  padding-right: calc(var(--space-6) + env(safe-area-inset-right, 0px));
+  /* Penpot: 48 px row, 21 px above and 32 px below (sheet 101 px tall). */
+  padding: var(--space-5) calc(var(--space-6) + env(safe-area-inset-right, 0px))
+    calc(var(--space-6) + var(--space-2) + env(safe-area-inset-bottom, 0px))
+    calc(var(--space-6) + env(safe-area-inset-left, 0px));
+}
+
+/* ?mock pins a keyboard hint to the bottom edge: lift the sheet above it and let it float. */
+body.is-mock .scan-sheet {
+  bottom: calc(var(--mock-hint-room) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sheet);
+}
+
+@media (max-width: 639px) {
+  body.is-mock .scan-sheet {
+    left: var(--space-3);
+    right: var(--space-3);
+  }
 }
 
 /* The paused dialog sheet already says "Vuelve a apuntar al póster", and photo mode has no hints:
@@ -61,6 +78,11 @@ body.is-captured .scan-sheet {
 
 .scan-sheet__torch {
   flex: none;
+}
+
+/* Penpot view 3 shows a text-only pill; the icon stays in the markup for a later decision. */
+.scan-sheet__torch svg {
+  display: none;
 }
 
 .scan-sheet__torch[aria-pressed="true"] {
@@ -121,8 +143,86 @@ body.is-captured .scan-sheet {
   display: block;
 }
 
+/*
+ * MindAR's scanning frame (shown while no poster is tracked), restyled as the Penpot boards:
+ * four rounded accent corners and a thin glowing scan line, in a portrait frame.
+ * MindAR injects its own <style> after ours, hence the extra `body` in the selectors.
+ */
+body .mindar-ui-scanning .scanning {
+  position: relative;
+  width: min(66vw, 320px);
+  height: min(82vw, 400px);
+}
+
+@media (min-aspect-ratio: 1/1) {
+  body .mindar-ui-scanning .scanning {
+    width: 40vh;
+    height: 50vh;
+  }
+}
+
+body .mindar-ui-scanning .scanning .inner {
+  opacity: 1;
+  background: none;
+}
+
+body .mindar-ui-scanning .scanning::before,
+body .mindar-ui-scanning .scanning::after,
+body .mindar-ui-scanning .scanning .inner::before,
+body .mindar-ui-scanning .scanning .inner::after {
+  content: "";
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  box-sizing: border-box;
+  border: 4px solid var(--accent);
+  filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.45));
+}
+
+body .mindar-ui-scanning .scanning::before {
+  top: 0;
+  left: 0;
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: var(--radius-box);
+}
+
+body .mindar-ui-scanning .scanning::after {
+  top: 0;
+  right: 0;
+  border-left: 0;
+  border-bottom: 0;
+  border-top-right-radius: var(--radius-box);
+}
+
+body .mindar-ui-scanning .scanning .inner::before {
+  bottom: 0;
+  left: 0;
+  border-right: 0;
+  border-top: 0;
+  border-bottom-left-radius: var(--radius-box);
+}
+
+body .mindar-ui-scanning .scanning .inner::after {
+  right: 0;
+  bottom: 0;
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: var(--radius-box);
+}
+
+body .mindar-ui-scanning .scanning .inner .scanline {
+  left: var(--space-3);
+  width: calc(100% - 2 * var(--space-3));
+  height: 2px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  box-shadow: var(--accent-glow);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .scan-sheet__progress span {
+  .scan-sheet__progress span,
+  body .mindar-ui-scanning .scanning .inner .scanline {
     animation: none;
   }
 }

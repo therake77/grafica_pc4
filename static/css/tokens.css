@@ -16,7 +16,7 @@
   /* Color */
   --bg: #0e0e0e;
   --surface-sheet: rgba(17, 18, 20, 0.85);   /* bottom sheets (#111214 @ 85 %) */
-  --surface-header: rgba(19, 19, 19, 0.65);  /* top bar (#131313 @ 65 %) */
+  --surface-header: rgba(19, 19, 19, 0.82);  /* top bar: Penpot's #131313 @ 65 % over a blurred photo reads this dark */
   --surface-raised: rgba(42, 42, 42, 0.8);   /* chips, icon boxes, secondary buttons */
   --surface-overlay: rgba(14, 14, 14, 0.9);  /* full-screen start / error */
   --text: #e5e2e1;
@@ -55,12 +55,10 @@
   --space-6: 24px;
   --touch: 48px;
 
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Layout */
+  --header-h: 72px;                          /* .app-header, without the top safe area */
 
-  /* Legacy names still used by ar.css; remove once no rule references them. */
-  --fg: var(--text);
-  --surface: var(--surface-sheet);
-  --overlay: var(--surface-overlay);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   font-family: var(--font);
 }
