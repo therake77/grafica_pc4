@@ -61,31 +61,6 @@ button {
   -webkit-touch-callout: none;
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 16px;
-  text-align: center;
-  background: var(--overlay);
-}
-
-.overlay button {
-  font-size: 1.1rem;
-  min-height: 44px;
-  padding: 12px 32px;
-  border: none;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  cursor: pointer;
-}
-
 [hidden] {
   display: none !important;
 }
@@ -134,7 +109,6 @@ button {
 }
 
 .mock-controls button:focus-visible,
-.overlay button:focus-visible,
 .torch-toggle:focus-visible,
 .bottom-dock button:focus-visible {
   outline: 3px solid var(--accent);
@@ -170,41 +144,6 @@ button {
   border: 1px solid rgba(255, 255, 255, 0.2);
   font-size: 0.78rem;
   font-variant-numeric: tabular-nums;
-}
-
-.mock-instructions {
-  max-width: 440px;
-  padding: 14px 18px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  text-align: left;
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
-
-.mock-instructions h2 {
-  margin: 0 0 8px;
-  font-size: 1rem;
-}
-
-.mock-instructions ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.mock-instructions li + li {
-  margin-top: 6px;
-}
-
-.mock-instructions kbd {
-  display: inline-block;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1px solid var(--border);
-  font-family: inherit;
-  font-size: 0.85em;
 }
 
 .mock-hint {
@@ -337,12 +276,6 @@ body.is-captured .dialog-box {
 .bottom-dock .return-camera-btn {
   background: var(--surface);
   border: 1px solid var(--border);
-}
-
-.voice-credit {
-  margin: 0;
-  font-size: 0.75rem;
-  opacity: 0.7;
 }
 
 @media (prefers-reduced-motion: reduce) {
