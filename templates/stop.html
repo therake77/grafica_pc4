@@ -5,6 +5,11 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- Opened from the home screen, the tour runs full-screen (iPhone Safari has no full-screen API for pages). -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0e0e0e">
     <link rel="icon" href="data:,">
     <title>{{ heading }}</title>
     <link rel="preload" href="{{ url_for('static', filename='fonts/inter/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
@@ -34,6 +39,14 @@
     </div>
 
     <header id="app-header" class="app-header is-searching">
+      <button id="sound-toggle" class="app-header__btn app-header__btn--start" type="button" aria-pressed="false" aria-label="Silenciar">
+        <svg class="icon-sound-on" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+        </svg>
+        <svg class="icon-sound-off" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 6 6M22 9l-6 6"/>
+        </svg>
+      </button>
       <p id="app-header-overline" class="app-header__overline">Recorrido AR</p>
       <p class="app-header__title">
         <svg class="app-header__check" aria-hidden="true" viewBox="0 0 24 24">
@@ -42,6 +55,14 @@
         </svg>
         <span id="app-header-title">Buscando póster…</span>
       </p>
+      <button id="fullscreen-toggle" class="app-header__btn app-header__btn--end" type="button" aria-pressed="false" aria-label="Pantalla completa" hidden>
+        <svg class="icon-expand" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+        </svg>
+        <svg class="icon-collapse" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
+        </svg>
+      </button>
     </header>
 
     <div id="mock-controls" class="mock-controls" role="toolbar" aria-label="Controles de transformación" hidden>

@@ -14,6 +14,9 @@ import { createFrameThrottle, createOneEuroPoseFilter, createPoseStabilizer } fr
 import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
 import { createHeader, headerView } from './header.js';
 import { createGlassTuner } from './glass.js';
+import { createFullscreenControl } from './fullscreen.js';
+import { createDetectionHaptics } from './haptics.js';
+import { createSoundSwitch } from './sound.js';
 import { createScanSheet, loadingHint, scanHintDue, scanHintKind, scanHintText } from './scan-sheet.js';
 import {
   clearCaptureCanvas,
@@ -32,13 +35,20 @@ const initialStop = stops.find((s) => s.id === initialStopId) ?? null;
 // The stop whose guide is on screen (or was last). Switches when another stop's poster is detected.
 let stop = initialStop ?? stops[0];
 const asset = (rel) => staticBase + rel;
+// Mute switch (header button, remembered between visits): every sound below is tracked by it.
+let storage = null;
+try {
+  storage = window.localStorage;
+} catch {}
+const sound = createSoundSwitch({ storage, button: document.getElementById('sound-toggle') });
 const voices = {
-  greet: new Audio(asset('audio/waifu/greet.mp3')),
-  jump: new Audio(asset('audio/waifu/jump.mp3')),
+  greet: sound.track(new Audio(asset('audio/waifu/greet.mp3'))),
+  jump: sound.track(new Audio(asset('audio/waifu/jump.mp3'))),
 };
-const welcomeVoice = new Audio(asset('audio/waifu/welcome.mp3'));
+const welcomeVoice = sound.track(new Audio(asset('audio/waifu/welcome.mp3')));
 welcomeVoice.preload = 'auto';
 const photoBgm = createStreamingBgm(asset('audio/bgm/photo-bgm.mp3'));
+sound.track(photoBgm.element);
 // Phone orientation sensor: keeps the guide upright regardless of the poster's estimated tilt.
 const gravity = createGravitySensor();
 
@@ -47,6 +57,8 @@ const captureCanvas = document.getElementById('capture-canvas');
 const startOverlay = document.getElementById('start-overlay');
 const startDescription = document.getElementById('start-description');
 const startButton = document.getElementById('start-button');
+// Header button + recovery after the camera permission prompt (fullscreen.js).
+const fullscreen = createFullscreenControl(document, window.screen, document.getElementById('fullscreen-toggle'));
 const errorBox = document.getElementById('error-box');
 const errorMessage = document.getElementById('error-message');
 const mockControls = document.getElementById('mock-controls');
@@ -529,6 +541,7 @@ async function start() {
           lineText: line?.text ?? '',
           hasAudio: line?.hasAudio,
           guideName: stop.guideName,
+          muted: sound.isMuted(),
         })
       : null;
     if (captureState.isCaptured() || (view?.state === 'done' && !posterInView)) view = null;
@@ -560,6 +573,7 @@ async function start() {
     // Keyboard users keep their place when the button they pressed goes away (Siguiente -> done).
     if (focused?.hidden) shown.at(-1)?.focus({ preventScroll: true });
   };
+  sound.subscribe(() => syncDialog()); // "Reproduciendo audio" <-> "Silenciado"
   const dialogFor = (st) => {
     if (!st.dialog?.length) return null;
     if (!dialogs.has(st.id)) {
@@ -569,6 +583,7 @@ async function start() {
           lines: st.dialog,
           // hasAudio: set by main.py from the files present; lines without one show as subtitles.
           audioSrc: (i) => (st.dialog[i].hasAudio === false ? null : asset(dialogAudioPath(st.id, i))),
+          makeAudio: (src) => sound.track(new Audio(src)), // muted clips still pace the subtitles
           onLine: (line) => {
             if (stop !== st) return;
             syncDialog();
@@ -811,9 +826,11 @@ async function start() {
   // Some guide is always current (photo mode needs one even before any poster is seen).
   activate(await ensureGuide(stop), { quiet: !initialStop });
 
+  const haptics = createDetectionHaptics(navigator.vibrate?.bind(navigator));
   anchorEntries.forEach(({ anchor, stop: st, region }) => {
     anchor.onTargetFound = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
+      haptics.found(st.id, performance.now());
       if (!stabilizedRoot.visible) resetPose();
       snapFacing = true;
       scanningSince = null;
@@ -829,6 +846,7 @@ async function start() {
         stabilizedRoot.visible = false;
         resetPose();
         staticVoice.onTargetLost();
+        haptics.lost(performance.now());
         scanningSince = performance.now();
         actionControls.hidden = true;
         console.info('[ar] target lost', st.id);
@@ -838,6 +856,7 @@ async function start() {
   });
 
   await mindarThree.start();
+  fullscreen.cameraReady();
   const video = mindarThree.video;
   const controller = mindarThree.controller;
   const filter = createFrameFilter(video.videoWidth, video.videoHeight, {
@@ -1254,6 +1273,8 @@ async function start() {
 startButton.addEventListener(
   'click',
   () => {
+    // First, while the tap still counts as a user gesture. Not in ?mock (desktop dev tools).
+    if (!isMock) fullscreen.begin().then((ok) => console.info('[ar] fullscreen', ok ? 'on' : 'unavailable'));
     startOverlay.hidden = true;
     bottomDock.hidden = false;
     unlockAudio(welcomeVoice);
