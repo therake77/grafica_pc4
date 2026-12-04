@@ -5,30 +5,178 @@
     "warmupTolerance": 5,
     "missTolerance": 10
   },
+  "targets": "stops/targets.mind",
   "stops": [
     {
       "id": "acecom",
       "name": "ACECOM",
-      "target": "stops/acecom/target.mind",
-      "targetImage": "stops/acecom/target.png",
       "targetIndex": 0,
+      "targetImage": "stops/acecom/target.png",
       "mount": "wall",
-      "posterWidthM": 0.297,
+      "posterWidthM": 0.812,
       "posterBottomHeightM": 1.0,
-      "targetRegions": [
-        [0, 0, 1, 1],
-        [0, 0, 0.6, 1],
-        [0.4, 0, 0.6, 1],
-        [0, 0, 1, 0.6],
-        [0, 0.4, 1, 0.6]
-      ],
       "model": {
-        "src": "models/cute-red/cute-red.glb",
+        "src": "models/makima/makima.glb",
         "heightM": 1.6,
-        "position": [0, 0, 0.05],
+        "position": [0.45, 0, 0.05],
         "rotationYDeg": 0,
-        "faceCamera": true
-      }
+        "faceCamera": true,
+        "hideNodes": ["base"]
+      },
+      "character": "Ágil, moderna, ingeniosa y con mucha actitud gamer/dev, apasionada por el código y los retos.",
+      "dialog": [
+        { "text": "¡Hola, mundo! Bienvenido a ACECOM, la Asociación Científica Especializada en Computación." },
+        { "text": "Somos estudiantes, investigadores y profesionales apasionados por impulsar la investigación, la tecnología y el emprendimiento desde la UNI hacia la sociedad." },
+        { "text": "Desarrollamos proyectos profesionales reales, organizamos ponencias y talleres de primer nivel ¡y participamos en competencias!" },
+        { "text": "Si amas programar e innovar, ¡este es tu equipo!", "gesture": "jump" }
+      ]
+    },
+    {
+      "id": "aedici",
+      "name": "AEDICI",
+      "targetIndex": 1,
+      "targetImage": "stops/aedici/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.812,
+      "posterBottomHeightM": 1.0,
+      "model": {
+        "src": "models/mikasa/mikasa.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true,
+        "hideNodes": ["base"]
+      },
+      "character": "Alegre, creativa, curiosa y muy entusiasta de las reacciones químicas y las historias de ciencia.",
+      "dialog": [
+        { "text": "¡Hola, hola! Bienvenido a AEDICI, la Agrupación Estudiantil de Divulgación Científica Isaac Asimov." },
+        { "text": "Somos un grupo dinámico de la Facultad de Ciencias dedicado a difundir la ciencia y la carrera de Química." },
+        { "text": "Organizamos charlas, cursos, la bienvenida de cachimbos, visitas guiadas a laboratorios ¡y vamos a colegios y ferias para despertar vocaciones científicas!" },
+        { "text": "¡Aquí mezclamos curiosidad y buena onda!", "gesture": "jump" }
+      ]
+    },
+    {
+      "id": "astronomia",
+      "name": "Astronomía",
+      "targetIndex": 2,
+      "targetImage": "stops/astronomia/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.882,
+      "posterBottomHeightM": 0.97,
+      "model": {
+        "src": "models/misa/misa.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true,
+        "hideNodes": ["base"]
+      },
+      "dialog": [
+        { "text": "¡Hola, viajero espacial! Bienvenido a la Asociación Estudiantil de Astronomía." },
+        { "text": "Somos estudiantes y egresados de Física de la UNI que amamos explorar el cosmos, difundir la astronomía teórica y experimental," },
+        { "text": "¡y apoyar en el Observatorio Astronómico OA-UNI!" },
+        { "text": "Muchísimos exmiembros hoy investigan en el IGP, CONIDA y centros internacionales." },
+        { "text": "Si te emocionan las estrellas y los telescopios, ¡aquí vas a brillar con luz propia!", "gesture": "jump" }
+      ]
+    },
+    {
+      "id": "geft",
+      "name": "GEFT",
+      "targetIndex": 3,
+      "targetImage": "stops/geft/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.937,
+      "posterBottomHeightM": 0.94,
+      "model": {
+        "src": "models/makima/makima.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true,
+        "hideNodes": ["base"]
+      },
+      "character": "Intelectual pero súper dulce y relajada, amante de las charlas profundas, la tiza en la pizarra y los debates fascinantes.",
+      "dialog": [
+        { "text": "¡Hola, hola! Bienvenido al Grupo Estudiantil de Física Teórica, ¡el GEFT!" },
+        { "text": "Somos estudiantes fascinados por el lado teórico de la Física que buscamos profundizar y compartir conocimientos." },
+        { "text": "Armamos subgrupos de estudio, organizamos seminarios" },
+        { "text": "¡y somos anfitriones del workshop «Física Teórica en el Río Rímac», que ya lleva 18 ediciones conectando a académicos y estudiantes!" },
+        { "text": "¡El punto perfecto para mentes curiosas!", "gesture": "jump" }
+      ]
+    },
+    {
+      "id": "gem",
+      "name": "GEM",
+      "targetIndex": 4,
+      "targetImage": "stops/gem/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.812,
+      "posterBottomHeightM": 0.97,
+      "model": {
+        "src": "models/mikasa/mikasa.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true,
+        "hideNodes": ["base"]
+      },
+      "character": "Súper entusiasta, tierna y un poquito nerd pero muy cercana; ama los números y quiere contagiar esa emoción sin que nadie se intimide.",
+      "dialog": [
+        { "text": "¡Hola, hola! Bienvenido al Grupo Estudiantil de Matemática, ¡el GEM!" },
+        { "text": "Somos estudiantes apasionados por los números que buscamos sacar la mate de las aulas y compartirla con todos." },
+        { "text": "Nos encanta investigar y explorar nuevas ramas mediante Seminarios de Divulgación, talleres, minicursos," },
+        { "text": "donde destacadas investigadoras comparten sus experiencias en la ciencia." },
+        { "text": "Si te da curiosidad este mundo, ¡este es tu lugar!", "gesture": "jump" }
+      ]
+    },
+    {
+      "id": "greic",
+      "name": "GREIC",
+      "targetIndex": 5,
+      "targetImage": "stops/greic/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.819,
+      "posterBottomHeightM": 0.9,
+      "model": {
+        "src": "models/misa/misa.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true,
+        "hideNodes": ["base"]
+      },
+      "character": "Tech-savvy, ingeniosa, maker de corazón; le brillan los ojos hablando de robots, sensores y satélites.",
+      "dialog": [
+        { "text": "¡Hola! ¡Beep, boop! Bienvenido a GREIC, la Asociación Estudiantil de Instrumentación Científica." },
+        { "text": "Combinamos electrónica, mecánica y óptica para medir y controlar variables físicas, químicas y biológicas." },
+        { "text": "Creamos proyectos de robótica, automatización, IoT con Inteligencia Artificial, óptica avanzada" },
+        { "text": "¡y hasta tecnología aeroespacial diseñando pequeños satélites!" },
+        { "text": "Además, compartimos todo en ferias y talleres abiertos. ¡Transformamos ideas en innovación!", "gesture": "jump" }
+      ]
+    },
+    {
+      "id": "recreativa",
+      "name": "Física Recreativa",
+      "targetIndex": 6,
+      "targetImage": "stops/recreativa/target.png",
+      "mount": "wall",
+      "posterWidthM": 0.907,
+      "posterBottomHeightM": 1.03,
+      "model": {
+        "src": "models/makima/makima.glb",
+        "heightM": 1.6,
+        "position": [0.45, 0, 0.05],
+        "rotationYDeg": 0,
+        "faceCamera": true,
+        "hideNodes": ["base"]
+      },
+      "character": "Súper enérgica, juguetona, expresiva y amante de hacer experimentos locos que sorprendan a todos.",
+      "dialog": [
+        { "text": "¡Holis, holis! Bienvenido a Física Recreativa, la AEFR-UNI." },
+        { "text": "Demostramos lo genial que es la ciencia con experimentos súper divertidos de mecánica, fluidos, electromagnetismo y óptica." },
+        { "text": "Llevamos talleres a colegios, vamos a ferias científicas ¡y le ponemos toda la magia a la Expociencia de la facultad!" },
+        { "text": "Aquí aplicas la teoría en proyectos reales y mejoras tus habilidades exponiendo. ¡Es pura diversión científica!", "gesture": "jump" }
+      ]
     }
   ]
 }

@@ -304,6 +304,45 @@ body.is-mock .bottom-dock {
   transition: transform 120ms var(--ease-out), filter 120ms ease;
 }
 
+.dialog-box {
+  flex-basis: 100%;
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 24px));
+  padding: 12px 14px 10px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.dialog-text {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bottom-dock .dialog-actions button {
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.9rem;
+}
+
+.bottom-dock .dialog-actions #dialog-skip {
+  background: transparent;
+  border: 1px solid var(--border);
+}
+
+body.is-talking .action-controls,
+body.is-captured .dialog-box {
+  display: none;
+}
+
 .bottom-dock .return-camera-btn {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -339,4 +378,118 @@ body.is-mock .bottom-dock {
   background: #222;
   color: var(--fg);
   text-decoration: none;
+}
+
+.debug-readout {
+  position: fixed;
+  top: calc(56px + env(safe-area-inset-top, 0px));
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  z-index: 14;
+  margin: 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.7);
+  color: #9fef9f;
+  font: 0.72rem/1.35 ui-monospace, monospace;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.calibration-panel {
+  position: fixed;
+  left: 50%;
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 16;
+  width: min(92vw, 360px);
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(17, 17, 17, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.85rem;
+}
+
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.cal-toggle {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+.cal-summary {
+  display: none;
+  margin-left: 6px;
+  opacity: 0.8;
+}
+
+/* Collapsed: a small tab in the top-left corner, out of the way of the guide. */
+.calibration-panel.collapsed {
+  top: calc(52px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+  left: calc(8px + env(safe-area-inset-left, 0px));
+  transform: none;
+  width: auto;
+  padding: 6px 8px 6px 10px;
+}
+
+.calibration-panel.collapsed .cal-header {
+  margin-bottom: 0;
+}
+
+.calibration-panel.collapsed .cal-field,
+.calibration-panel.collapsed .cal-actions {
+  display: none;
+}
+
+.calibration-panel.collapsed .cal-summary {
+  display: inline;
+}
+
+.cal-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.cal-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cal-row button {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 1.2rem;
+}
+
+.cal-row input {
+  width: 4.5em;
+  height: 32px;
+  font-size: 1rem;
+  text-align: center;
+}
+
+.cal-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cal-actions button {
+  flex: 1;
+}
+
+/* The folded calibration tab takes the top-left corner: move the ?debug readout below it. */
+body.is-calibrating .debug-readout {
+  top: calc(100px + env(safe-area-inset-top, 0px));
 }

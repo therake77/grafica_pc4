@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { MindARThree } from 'mindar-image-three';
 import { loadGLTF } from './loader.js';
-import { faceCamera, mountModel } from './placement.js';
+import { faceCamera, layoutWallRoot, mountModel } from './placement.js';
+import { holderPosition } from './wall-layout.js';
+import { createGravitySensor } from './gravity.js';
 import { mockWithImage } from './camera-mock.js';
 import { createFrameFilter, remapCropTransform } from './frame-filter.js';
 import { preferHdCamera, cameraControls } from './camera.js';
-import { createActor } from './actions.js';
+import { ACTIONS, createActor } from './actions.js';
+import { createDialogPlayer, createLossDebounce, dialogAudioPath } from './dialog.js';
 import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './audio.js';
-import { createFrameThrottle, createPoseStabilizer } from './pose-stabilizer.js';
+import { createFrameThrottle, createOneEuroPoseFilter, createPoseStabilizer } from './pose-stabilizer.js';
+import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
 import {
   clearCaptureCanvas,
   computeFallbackPose,
@@ -17,9 +21,13 @@ import {
   syncCaptureCanvasLayout,
 } from './capture.js';
 
-const { stop, tracking, staticBase } = JSON.parse(
+const { stops, targets, initialStopId, tracking, staticBase } = JSON.parse(
   document.getElementById('stop-config').textContent,
 );
+// /stop/<id> (old QR links) starts loading that stop's guide first; / starts with none.
+const initialStop = stops.find((s) => s.id === initialStopId) ?? null;
+// The stop whose guide is on screen (or was last). Switches when another stop's poster is detected.
+let stop = initialStop ?? stops[0];
 const asset = (rel) => staticBase + rel;
 const voices = {
   greet: new Audio(asset('audio/waifu/greet.mp3')),
@@ -28,6 +36,8 @@ const voices = {
 const welcomeVoice = new Audio(asset('audio/waifu/welcome.mp3'));
 welcomeVoice.preload = 'auto';
 const photoBgm = createStreamingBgm(asset('audio/bgm/photo-bgm.mp3'));
+// Phone orientation sensor: keeps the guide upright regardless of the poster's estimated tilt.
+const gravity = createGravitySensor();
 
 const arContainer = document.getElementById('ar-container');
 const captureCanvas = document.getElementById('capture-canvas');
@@ -46,13 +56,26 @@ const rotateRightBtn = document.getElementById('rotate-right');
 const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
 const mockScaleValue = document.getElementById('mock-scale-value');
 const scanHint = document.getElementById('scan-hint');
+const debugReadout = document.getElementById('debug-readout');
 const torchToggleBtn = document.getElementById('torch-toggle');
 const bottomDock = document.getElementById('bottom-dock');
 const actionControls = document.getElementById('action-controls');
 const actionGreetBtn = document.getElementById('action-greet');
 const actionJumpBtn = document.getElementById('action-jump');
+const actionReplayBtn = document.getElementById('action-replay');
+const dialogBox = document.getElementById('dialog-box');
+const dialogText = document.getElementById('dialog-text');
+const dialogNextBtn = document.getElementById('dialog-next');
+const dialogSkipBtn = document.getElementById('dialog-skip');
 const captureBtn = document.getElementById('capture-btn');
 const returnCameraBtn = document.getElementById('return-camera-btn');
+const stopTitle = document.getElementById('stop-title');
+const calPanel = document.getElementById('calibration-panel');
+const calStop = document.getElementById('cal-stop');
+const calW = document.getElementById('cal-w');
+const calH = document.getElementById('cal-h');
+const calSummary = document.getElementById('cal-summary');
+const calToggle = document.getElementById('cal-toggle');
 
 const showError = (err) => {
   console.error('[ar]', err);
@@ -71,6 +94,32 @@ const syncMockUrl = (scale) => {
 const searchParams = new URLSearchParams(location.search);
 const mockParam = searchParams.get('mock');
 const isMock = mockParam !== null;
+const isDebug = searchParams.has('debug');
+
+/*
+ * ?calibrate: on-screen panel to set the detected poster's printed width and the height of its
+ * bottom edge, applied live. Values are kept on this phone (localStorage) and only used with
+ * ?calibrate; "Copiar valores" exports them to put into stops.json.
+ */
+const isCalibrating = searchParams.has('calibrate');
+const CALIBRATION_KEY = 'ar:calibration';
+const configured = new Map(stops.map((s) => [s.id, { w: s.posterWidthM, h: s.posterBottomHeightM }]));
+const calibration = isCalibrating ? JSON.parse(localStorage.getItem(CALIBRATION_KEY) || '{}') : {};
+for (const s of stops) {
+  const c = calibration[s.id];
+  if (c?.posterWidthM > 0) s.posterWidthM = c.posterWidthM;
+  if (c?.posterBottomHeightM >= 0) s.posterBottomHeightM = c.posterBottomHeightM;
+}
+// ?mock&poster=<id> picks which stop's poster is fed to MindAR instead of the camera. The guide
+// still starts as in the real app and switches only when that poster is detected.
+const mockStop = stops.find((s) => s.id === searchParams.get('poster')) ?? stop;
+let mockPosterIndex = stops.indexOf(mockStop);
+const framingHint = () => {
+  const d = recommendedViewDistanceM(stop);
+  return d
+    ? `Párate a unos ${formatMeters(d)} del póster y apúntalo con el teléfono vertical.`
+    : 'Apunta al póster con el teléfono vertical.';
+};
 
 const captureState = createCaptureState();
 const captureTransform = createTransformState({ scale: 1.0 });
@@ -123,7 +172,7 @@ if (!isMock) {
   });
   const initialScale = mockTransform.get().scale;
   syncMockUrl(initialScale);
-  mockController = mockWithImage(asset(stop.targetImage), initialScale);
+  mockController = mockWithImage(asset(mockStop.targetImage), initialScale);
   startDescription.textContent = 'Vista de prueba en escritorio sobre póster simulado.';
   mockInstructions.hidden = false;
   mockRotateToggleBtn.hidden = false;
@@ -211,13 +260,18 @@ const stopDrag = (event) => {
 arContainer.addEventListener('pointerup', stopDrag);
 arContainer.addEventListener('pointercancel', stopDrag);
 
-const modelPromise = loadGLTF(asset(stop.model.src));
-modelPromise.catch(() => {});
+// One download per model file, shared by every stop that uses it.
+const modelCache = new Map();
+const loadModel = (src) => {
+  if (!modelCache.has(src)) modelCache.set(src, loadGLTF(asset(src)));
+  return modelCache.get(src);
+};
+loadModel(stop.model.src).catch(() => {});
 
 async function start() {
   const mindarThree = new MindARThree({
     container: arContainer,
-    imageTargetSrc: asset(stop.target),
+    imageTargetSrc: asset(targets),
     maxTrack: 1,
     ...tracking,
   });
@@ -229,16 +283,19 @@ async function start() {
   sun.position.set(-0.5, 1, 1);
   scene.add(sun);
 
-  const gltf = await modelPromise;
-  const regions = stop.targetRegions ?? [[0, 0, 1, 1]];
-  const baseIndex = stop.targetIndex ?? 0;
-  const anchors = regions.map((_, i) => mindarThree.addAnchor(baseIndex + i));
-  const { roots, holder } = mountModel(anchors, stop, gltf.scene);
-  const defaultHolderPosition = holder.position.clone();
+  // Every stop's poster lives in the one shared .mind: stop.targetIndex (+ region offset).
+  const anchorEntries = stops.flatMap((st) =>
+    (st.targetRegions ?? [[0, 0, 1, 1]]).map((_, region) => ({
+      stop: st,
+      region,
+      anchor: mindarThree.addAnchor(st.targetIndex + region),
+    })),
+  );
+  const anchors = anchorEntries.map((e) => e.anchor);
+
   const stabilizedRoot = new THREE.Group();
   stabilizedRoot.visible = false;
   scene.add(stabilizedRoot);
-  stabilizedRoot.add(holder);
   const poseStabilizer = createPoseStabilizer({
     posDeadzoneM: 0.004,
     rotDeadzoneRad: (1.0 * Math.PI) / 180,
@@ -250,20 +307,169 @@ async function start() {
   const rawQuat = new THREE.Quaternion();
   const rawScale = new THREE.Vector3();
 
-  const pitchPivot = new THREE.Group();
-  const halfHeight = stop.model.heightM / 2;
-  pitchPivot.position.y = halfHeight;
-  gltf.scene.position.y -= halfHeight;
-  pitchPivot.add(gltf.scene);
-  const motion = new THREE.Group();
-  motion.add(pitchPivot);
-  holder.add(motion);
+  /*
+   * Gyroscope path (phones that report a heading, i.e. have a gyroscope; ?gyro=0 turns it off).
+   * The tracker gives the poster's pose relative to the camera ~15 times a second, and that pose
+   * changes as soon as the phone turns. Turning it into a room-fixed frame with the phone's
+   * orientation at the moment the camera frame was taken leaves a pose that barely changes (the
+   * poster is on a wall), so it can be smoothed hard without lag. Each rendered frame then turns it
+   * back with the phone's current orientation, so the guide follows the phone's turns at the sensor's
+   * rate instead of trailing behind the tracker.
+   */
+  const gyroAllowed = searchParams.get('gyro') !== '0';
+  // How old a camera frame is, both when the tracker reads it and when it is on screen
+  // (?latency=<ms> to tune on a phone).
+  const cameraLatencyMs = Number(searchParams.get('latency') ?? 40);
+  // MindAR's own filter, while the gyroscope path is on: light, since the smoothing happens later.
+  const GYRO_MINDAR_FILTER = { minCutOff: 0.005, beta: 0.1 };
+  const worldFilter = createOneEuroPoseFilter();
+  let worldPose = null;
+  let poseInWorld = false; // which frame the filters hold right now
+  let frameLoadedMs = 0; // when the tracker took the frame it is working on
+  let measuredAtMs = 0; // when the frame behind the current anchor matrices was taken
+  let measurementSeq = 0;
+  let fedSeq = -1;
+  let mindarFilterLight = false;
+  const qMeasured = new THREE.Quaternion();
+  const qNowInv = new THREE.Quaternion();
+  const gyroActive = () => gyroAllowed && gravity.hasOrientation();
+  const resetPose = () => {
+    poseStabilizer.reset();
+    worldFilter.reset();
+    worldPose = null;
+    fedSeq = -1;
+  };
+
+  /*
+   * Gravity alignment. `upright` sits at the poster centre with its axes = (poster right made
+   * horizontal, true up from the phone's sensor, poster normal made horizontal). Guides hang from it,
+   * so `model.position` / the floor drop are measured along true vertical, and faceCamera turns
+   * around true vertical. Without sensor data it stays aligned with the poster (identity).
+   */
+  const upright = new THREE.Group();
+  stabilizedRoot.add(upright);
+  const upWorld = new THREE.Vector3();
+  const upSmoothed = new THREE.Vector3();
+  let haveUp = false;
+  let uprightCorrectionDeg = null; // angle between the poster's "up" and true up (?debug)
+  const upLocal = new THREE.Vector3();
+  const outH = new THREE.Vector3();
+  const rightH = new THREE.Vector3();
+  const basis = new THREE.Matrix4();
+  const invRootQuat = new THREE.Quaternion();
+  const alignUpright = () => {
+    const up = gravity.up();
+    if (!up) return;
+    upWorld.set(up[0], up[1], up[2]).normalize(); // MindAR's camera sits at the origin unrotated
+    if (!haveUp) upSmoothed.copy(upWorld);
+    else upSmoothed.lerp(upWorld, 0.25).normalize();
+    haveUp = true;
+    invRootQuat.copy(stabilizedRoot.quaternion).invert();
+    upLocal.copy(upSmoothed).applyQuaternion(invRootQuat);
+    uprightCorrectionDeg = THREE.MathUtils.radToDeg(Math.acos(Math.min(1, Math.max(-1, upLocal.y))));
+    outH.set(0, 0, 1).addScaledVector(upLocal, -upLocal.z); // poster normal minus its vertical part
+    if (outH.lengthSq() < 0.04) {
+      upright.quaternion.identity(); // poster nearly horizontal: no sensible "wall" frame
+      return;
+    }
+    outH.normalize();
+    rightH.crossVectors(upLocal, outH);
+    basis.makeBasis(rightH, upLocal, outH);
+    upright.quaternion.setFromRotationMatrix(basis);
+  };
+
+  /*
+   * A guide = one stop's model, fitted and placed for that stop's poster. Built the first
+   * time its poster is seen (or up front for the starting stop), then kept.
+   * Models are cloned from the shared glTF; skinned models would need SkeletonUtils.clone.
+   */
+  const buildGuide = async (st) => {
+    const gltf = await loadModel(st.model.src);
+    const model = gltf.scene.clone(true);
+    // model.hideNodes: parts to drop before sizing, e.g. a figurine's display stand ("base").
+    for (const name of st.model.hideNodes ?? []) {
+      const node = model.getObjectByName(name);
+      if (node) node.removeFromParent();
+      else console.warn(`[ar] ${st.id}: hideNodes "${name}" not found in ${st.model.src}`);
+    }
+    const stopAnchors = anchorEntries.filter((e) => e.stop === st).map((e) => e.anchor);
+    const mounted = mountModel(stopAnchors, st, model);
+    mounted.holder.removeFromParent(); // lives under stabilizedRoot while it is the current guide
+
+    const pivot = new THREE.Group();
+    const half = st.model.heightM / 2;
+    pivot.position.y = half;
+    model.position.y -= half;
+    pivot.add(model);
+    const motionGroup = new THREE.Group();
+    motionGroup.add(pivot);
+    mounted.holder.add(motionGroup);
+
+    let guideMixer = null;
+    if (st.model.animation) {
+      const clip = THREE.AnimationClip.findByName(gltf.animations, st.model.animation);
+      if (clip) {
+        guideMixer = new THREE.AnimationMixer(model);
+        guideMixer.clipAction(clip).play();
+      } else {
+        console.warn(
+          `[ar] ${st.id}: animation "${st.model.animation}" not found; available:`,
+          gltf.animations.map((a) => a.name),
+        );
+      }
+    }
+    return {
+      stop: st,
+      roots: mounted.roots,
+      holder: mounted.holder,
+      defaultHolderPosition: mounted.holder.position.clone(),
+      pitchPivot: pivot,
+      motion: motionGroup,
+      mixer: guideMixer,
+      facing: st.model.faceCamera === true,
+      facingOffset: THREE.MathUtils.degToRad(st.model.rotationYDeg ?? 0),
+    };
+  };
+  const guidePromises = new Map();
+  const readyGuides = new Map();
+  const failedGuides = new Set();
+  const ensureGuide = (st) => {
+    if (!guidePromises.has(st.id)) {
+      const promise = buildGuide(st).then((g) => {
+        readyGuides.set(st.id, g);
+        console.info('[ar] guide ready', st.id);
+        return g;
+      });
+      promise.catch((err) => {
+        failedGuides.add(st.id);
+        console.error('[ar] guide failed', st.id, err);
+      });
+      guidePromises.set(st.id, promise);
+    }
+    return guidePromises.get(st.id);
+  };
+
+  // The current guide's parts. activate() points them at another stop's guide.
+  let guide = null;
+  let roots;
+  let holder;
+  let defaultHolderPosition;
+  let pitchPivot;
+  let motion;
+  let mixer;
+  let facing;
+  let facingOffset;
+  let snapFacing = true;
+  let scanningSince = performance.now();
+  // False until a stop has been announced (a poster detected, or /stop/<id> / mock). Until then the
+  // starting guide is only a placeholder and must not be calibrated by mistake.
+  let stopShown = false;
 
   const actor = createActor(voices);
   const isAnyAnchorVisible = () => anchors.some((a) => a.visible);
   const canAct = () => isMock || captureState.isCaptured() || isAnyAnchorVisible();
   const act = (name) => {
-    if (!canAct()) return false;
+    if (!canAct() || isTalking()) return false;
     const started = actor.play(name);
     if (started && photoBgm.isPlaying()) photoBgm.duck();
     return started;
@@ -275,10 +481,109 @@ async function start() {
     });
   });
 
+  /*
+   * Dialog: each stop's guide says its lines (stop.dialog) once its entrance ends. Progress is
+   * kept per stop: losing the poster pauses it, switching stops pauses the old one, and a stop
+   * whose dialog ended offers "Escuchar otra vez" instead of repeating it.
+   */
+  const dialogs = new Map();
+  const dialogLoss = createLossDebounce(700);
+  const isTalking = () => dialogs.get(stop.id)?.state === 'playing';
+  const showDialog = (player) => {
+    dialogText.textContent = stop.dialog[Math.max(0, player.index)].text;
+    dialogBox.hidden = false;
+    document.body.classList.add('is-talking');
+  };
+  const hideDialog = () => {
+    dialogBox.hidden = true;
+    document.body.classList.remove('is-talking');
+  };
+  const syncReplay = () => {
+    const state = dialogs.get(stop.id)?.state;
+    actionReplayBtn.hidden = state !== 'done' && state !== 'stopped';
+  };
+  const dialogFor = (st) => {
+    if (!st.dialog?.length) return null;
+    if (!dialogs.has(st.id)) {
+      dialogs.set(
+        st.id,
+        createDialogPlayer({
+          lines: st.dialog,
+          // hasAudio: set by main.py from the files present; lines without one show as subtitles.
+          audioSrc: (i) => (st.dialog[i].hasAudio === false ? null : asset(dialogAudioPath(st.id, i))),
+          onLine: (line) => {
+            if (stop !== st) return;
+            dialogText.textContent = line.text;
+            if (line.gesture) actor.play(line.gesture, { silent: true });
+          },
+          onEnd: (how) => {
+            console.info('[ar] dialog', how, st.id);
+            if (stop !== st) return;
+            hideDialog();
+            syncReplay();
+          },
+        }),
+      );
+    }
+    return dialogs.get(st.id);
+  };
+  const pauseDialog = () => {
+    if (dialogs.get(stop.id)?.pause()) hideDialog();
+  };
+  /*
+   * Entrance before the guide speaks. Placeholder until the real entrance animation exists:
+   * a silent bow. Swap the body for a glTF clip (LoopOnce, resolve on the mixer's 'finished').
+   */
+  const playEntrance = () => {
+    actor.play('greet', { silent: true });
+    return new Promise((resolve) => setTimeout(resolve, ACTIONS.greet.duration * 1000));
+  };
+  const entering = new Set();
+  const beginStop = (st) => {
+    const player = dialogFor(st);
+    if (!player || player.state !== 'idle' || entering.has(st.id)) return;
+    entering.add(st.id);
+    playEntrance().then(() => {
+      entering.delete(st.id);
+      // Only if the guide is still the one on screen and its poster in view.
+      if (stop !== st || player.state !== 'idle' || !canAct() || captureState.isCaptured()) return;
+      player.start();
+      showDialog(player);
+      console.info('[ar] dialog started', st.id);
+    });
+  };
+  const updateDialog = (visible, nowMs) => {
+    const player = dialogs.get(stop.id);
+    const seen = dialogLoss.update(visible, nowMs);
+    if (!player) return;
+    if (seen === 'visible' && player.state === 'paused' && !document.hidden) {
+      player.resume();
+      showDialog(player);
+    } else if (seen === 'lost' && player.state === 'playing') {
+      pauseDialog();
+    }
+  };
+  dialogNextBtn.addEventListener('click', () => dialogs.get(stop.id)?.skip());
+  dialogSkipBtn.addEventListener('click', () => dialogs.get(stop.id)?.stop());
+  actionReplayBtn.addEventListener('click', () => {
+    const player = dialogs.get(stop.id);
+    if (!player || !canAct() || captureState.isCaptured()) return;
+    actionReplayBtn.hidden = true;
+    player.start();
+    showDialog(player);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pauseDialog();
+  });
+
   const staticVoice = createStaticVoiceTrigger({
     stableDelayMs: 300,
     cooldownMs: 5000,
     onTrigger: () => {
+      if (stop.dialog?.length) {
+        beginStop(stop);
+        return;
+      }
       welcomeVoice.currentTime = 0;
       welcomeVoice.play().catch(() => {});
       console.info('[ar] welcome voice played', stop.id);
@@ -290,17 +595,21 @@ async function start() {
 
   window.addEventListener('keydown', (event) => {
     if (!startOverlay.hidden) return;
+    if (event.target?.closest?.('input')) return;
     if (isMock && (event.key === 'r' || event.key === 'R')) {
       setMouseRotation(!mouseRotationEnabled);
       return;
     }
-    if (event.key === 's' || event.key === 'S') {
-      act('greet');
+    if (event.key === 'n' || event.key === 'N') {
+      dialogs.get(stop.id)?.skip();
       return;
     }
-    if (event.key === ' ' && document.activeElement?.tagName !== 'BUTTON') {
-      event.preventDefault();
-      act('jump');
+    if (isMock && (event.key === 'p' || event.key === 'P')) {
+      // Next stop's poster in front of the simulated camera.
+      mockPosterIndex = (mockPosterIndex + 1) % stops.length;
+      const next = stops[mockPosterIndex];
+      mockController.setImage(asset(next.targetImage)).catch(showError);
+      console.info('[ar] mock poster', next.id);
       return;
     }
     const t = activeTransform();
@@ -320,46 +629,147 @@ async function start() {
     }
   });
 
-  const facing = stop.model.faceCamera === true;
-  const facingOffset = THREE.MathUtils.degToRad(stop.model.rotationYDeg ?? 0);
-  let snapFacing = true;
-  let scanningSince = performance.now();
-
-  let mixer = null;
-  if (stop.model.animation) {
-    const clip = THREE.AnimationClip.findByName(gltf.animations, stop.model.animation);
-    if (clip) {
-      mixer = new THREE.AnimationMixer(gltf.scene);
-      mixer.clipAction(clip).play();
-    } else {
-      console.warn(
-        `[ar] animation "${stop.model.animation}" not found; available:`,
-        gltf.animations.map((a) => a.name),
-      );
+  const announce = () => {
+    stopShown = true;
+    stopTitle.textContent = stop.name;
+    document.title = stop.name;
+    scanHint.hidden = true;
+    if (isCalibrating) renderCalibration();
+  };
+  const activate = (next, { quiet = false } = {}) => {
+    if (guide === next) {
+      // The quiet starting guide turned out to be the detected stop: announce it now.
+      if (!quiet && !stopShown) announce();
+      return;
     }
+    const switching = guide !== null;
+    if (guide) guide.holder.removeFromParent();
+    pauseDialog(); // the old stop's dialog waits until its poster is seen again
+    guide = next;
+    ({ stop } = next);
+    ({ roots, holder, defaultHolderPosition, pitchPivot, motion, mixer, facing, facingOffset } = next);
+    holder.position.copy(defaultHolderPosition);
+    holder.scale.setScalar(1);
+    holder.rotation.y = facingOffset;
+    pitchPivot.rotation.set(0, 0, 0);
+    upright.add(holder);
+    resetPose();
+    snapFacing = true;
+    if (!quiet) announce();
+    if (switching) staticVoice.onTargetLost(); // greet again at the new stop
+    dialogLoss.reset();
+    syncReplay();
+    if (isCalibrating) renderCalibration();
+    console.info('[ar] guide shown', stop.id);
+  };
+  // Re-places a built guide after its stop's poster size or height changed (live calibration).
+  const relayout = (st) => {
+    const g = readyGuides.get(st.id);
+    if (!g) return;
+    const regions = st.targetRegions ?? [[0, 0, 1, 1]];
+    g.roots.forEach((root, r) => layoutWallRoot(root, st, regions[r]));
+    g.defaultHolderPosition.set(...holderPosition(st));
+    if (g === guide && !captureState.isCaptured()) {
+      holder.position.copy(defaultHolderPosition);
+      resetPose();
+    }
+  };
+  const cm = (m) => Math.round(m * 1000) / 10;
+  function renderCalibration() {
+    calPanel.querySelectorAll('input, button[data-cal], #cal-reset').forEach((el) => {
+      el.disabled = !stopShown;
+    });
+    if (!stopShown) {
+      calStop.textContent = 'apunta a un póster';
+      calSummary.textContent = '';
+      calW.value = '';
+      calH.value = '';
+      return;
+    }
+    calStop.textContent = stop.name;
+    calSummary.textContent = `· ${cm(stop.posterWidthM)} / ${cm(stop.posterBottomHeightM ?? 0)} cm`;
+    if (document.activeElement !== calW) calW.value = cm(stop.posterWidthM);
+    if (document.activeElement !== calH) calH.value = cm(stop.posterBottomHeightM ?? 0);
+  }
+  const setCalibration = (key, valueCm) => {
+    if (!stopShown || !Number.isFinite(valueCm)) return;
+    const st = stop;
+    if (key === 'w') st.posterWidthM = Math.min(300, Math.max(5, valueCm)) / 100;
+    else st.posterBottomHeightM = Math.min(400, Math.max(0, valueCm)) / 100;
+    calibration[st.id] = { posterWidthM: st.posterWidthM, posterBottomHeightM: st.posterBottomHeightM };
+    localStorage.setItem(CALIBRATION_KEY, JSON.stringify(calibration));
+    relayout(st);
+    renderCalibration();
+  };
+  if (isCalibrating) {
+    calPanel.querySelectorAll('button[data-cal]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.cal;
+        const current = key === 'w' ? cm(stop.posterWidthM) : cm(stop.posterBottomHeightM ?? 0);
+        setCalibration(key, Math.round((current + Number(btn.dataset.step)) * 10) / 10);
+      });
+    });
+    calW.addEventListener('change', () => setCalibration('w', parseFloat(calW.value)));
+    calH.addEventListener('change', () => setCalibration('h', parseFloat(calH.value)));
+    document.getElementById('cal-reset').addEventListener('click', () => {
+      const orig = configured.get(stop.id);
+      stop.posterWidthM = orig.w;
+      stop.posterBottomHeightM = orig.h;
+      delete calibration[stop.id];
+      localStorage.setItem(CALIBRATION_KEY, JSON.stringify(calibration));
+      relayout(stop);
+      renderCalibration();
+    });
+    document.getElementById('cal-copy').addEventListener('click', async () => {
+      const text = JSON.stringify(calibration, null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById('cal-copy').textContent = 'Copiado ✓';
+        setTimeout(() => (document.getElementById('cal-copy').textContent = 'Copiar valores'), 1500);
+      } catch {
+        window.prompt('Copia los valores:', text);
+      }
+    });
+    // "Ocultar" folds the card into a small tab (remembered on this phone) so it doesn't hide the guide.
+    const COLLAPSED_KEY = 'ar:calibration-collapsed';
+    const setCollapsed = (collapsed) => {
+      calPanel.classList.toggle('collapsed', collapsed);
+      calToggle.textContent = collapsed ? 'Mostrar' : 'Ocultar';
+      calToggle.setAttribute('aria-expanded', String(!collapsed));
+      localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+    };
+    calToggle.addEventListener('click', () => setCollapsed(!calPanel.classList.contains('collapsed')));
+    setCollapsed(localStorage.getItem(COLLAPSED_KEY) === '1');
+    document.body.classList.add('is-calibrating');
+    calPanel.hidden = false;
+    renderCalibration();
   }
 
-  anchors.forEach((anchor, i) => {
+  // Some guide is always current (photo mode needs one even before any poster is seen).
+  activate(await ensureGuide(stop), { quiet: !initialStop });
+
+  anchorEntries.forEach(({ anchor, stop: st, region }) => {
     anchor.onTargetFound = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
-      if (!stabilizedRoot.visible) poseStabilizer.reset();
+      if (!stabilizedRoot.visible) resetPose();
       snapFacing = true;
       scanningSince = null;
       scanHint.hidden = true;
       actionControls.hidden = false;
-      console.info('[ar] target found', stop.id, i);
-      document.dispatchEvent(new CustomEvent('ar:target-found', { detail: { ...stop, regionIndex: i } }));
+      ensureGuide(st).catch(() => {});
+      console.info('[ar] target found', st.id, region);
+      document.dispatchEvent(new CustomEvent('ar:target-found', { detail: { ...st, regionIndex: region } }));
     };
     anchor.onTargetLost = () => {
       if (captureState.shouldIgnoreTrackingCallbacks()) return;
       if (!isAnyAnchorVisible()) {
         stabilizedRoot.visible = false;
-        poseStabilizer.reset();
+        resetPose();
         staticVoice.onTargetLost();
         scanningSince = performance.now();
         actionControls.hidden = true;
-        console.info('[ar] target lost', stop.id);
-        document.dispatchEvent(new CustomEvent('ar:target-lost', { detail: stop }));
+        console.info('[ar] target lost', st.id);
+        document.dispatchEvent(new CustomEvent('ar:target-lost', { detail: st }));
       }
     };
   });
@@ -377,6 +787,7 @@ async function start() {
   const loader = controller.inputLoader;
   const load = loader.loadInput.bind(loader);
   loader.loadInput = (input) => {
+    frameLoadedMs = performance.now();
     const isTracking = controller.trackingStates?.some((s) => s.isTracking) ?? false;
     if (isTracking && filter.lastPassCropped()) {
       for (const st of controller.trackingStates) {
@@ -438,6 +849,18 @@ async function start() {
   const origOnUpdate = controller.onUpdate;
   controller.onUpdate = (data) => {
     origOnUpdate?.(data);
+    if (data?.type === 'updateMatrix' && data.worldMatrix) {
+      measuredAtMs = frameLoadedMs;
+      measurementSeq++;
+      if (!mindarFilterLight && gyroActive()) {
+        for (const st of controller.trackingStates ?? []) {
+          st.filter.minCutOff = GYRO_MINDAR_FILTER.minCutOff;
+          st.filter.beta = GYRO_MINDAR_FILTER.beta;
+        }
+        mindarFilterLight = true;
+        console.info('[ar] gyro path on');
+      }
+    }
     if (data?.type === 'processDone' && !controller.processingVideo && settleWaiters.length) {
       const resolvers = settleWaiters.splice(0);
       requestAnimationFrame(() => requestAnimationFrame(() => resolvers.forEach((resolve) => resolve())));
@@ -459,8 +882,11 @@ async function start() {
     if (!freezeVideoFrame(video, captureCanvas, arContainer)) return;
 
     const activeIdx = anchors.findIndex((a) => a.visible);
-    const tracked = activeIdx !== -1;
-    captureState.capture({ tracked, regionIndex: tracked ? activeIdx : 0 });
+    // Tracked only if the visible poster's guide is the one on screen (not still loading).
+    const tracked = activeIdx !== -1 && anchorEntries[activeIdx].stop === stop;
+    const region = tracked ? anchorEntries[activeIdx].region : 0;
+    captureState.capture({ tracked, regionIndex: region });
+    pauseDialog();
 
     document.body.classList.add('is-captured');
     loopSettlePromise = waitForLoopStop();
@@ -473,8 +899,8 @@ async function start() {
     scene.add(frozenRoot);
 
     if (tracked) {
-      const sourceRoot = stabilizedRoot.visible ? stabilizedRoot : roots[activeIdx];
-      sourceRoot.updateMatrixWorld(true);
+      const sourceRoot = stabilizedRoot.visible ? upright : roots[region];
+      sourceRoot.updateWorldMatrix(true, false); // include parents: upright hangs from stabilizedRoot
       sourceRoot.matrixWorld.decompose(frozenRoot.position, frozenRoot.quaternion, frozenRoot.scale);
       stabilizedRoot.visible = false;
       frozenBaseScale = 1;
@@ -541,8 +967,8 @@ async function start() {
       holder.scale.setScalar(1);
       holder.rotation.y = facingOffset;
       stabilizedRoot.visible = false;
-      stabilizedRoot.add(holder);
-      poseStabilizer.reset();
+      upright.add(holder);
+      resetPose();
       pitchPivot.rotation.set(0, 0, 0);
       captureTransform.reset();
 
@@ -565,7 +991,7 @@ async function start() {
   };
 
   if (!isMock) {
-    captureBtn.hidden = false;
+    // Photo mode is not offered in the tour: its button stays hidden (set captureBtn.hidden = false to bring it back).
     captureBtn.addEventListener('click', enterCapture);
     returnCameraBtn.addEventListener('click', exitCapture);
     window.addEventListener('resize', () => {
@@ -578,6 +1004,23 @@ async function start() {
     });
   }
 
+  // ?debug: live camera→poster distance, plus where tracking was found/lost, to measure real range.
+  const range = { now: null, found: null, lost: null, min: Infinity, max: 0 };
+  let lastDebugPaint = 0;
+  const paintDebug = (nowMs) => {
+    if (!isDebug || nowMs - lastDebugPaint < 200) return;
+    lastDebugPaint = nowMs;
+    const f = (m) => (m == null || !Number.isFinite(m) ? '—' : `${m.toFixed(2)} m`);
+    debugReadout.textContent = [
+      `póster: ${f(range.now)}`,
+      `detectado a: ${f(range.found)} · perdido a: ${f(range.lost)}`,
+      `rango visto: ${f(range.max ? range.min : null)} – ${f(range.max || null)}`,
+      `parada: ${stop.id} · guía completo desde: ${f(recommendedViewDistanceM(stop))}`,
+      `vertical: ${uprightCorrectionDeg == null ? 'sin sensor (usa el póster)' : `sensor, corrige ${uprightCorrectionDeg.toFixed(1)}°`}`,
+    ].join('\n');
+  };
+  if (isDebug) debugReadout.hidden = false;
+
   let lastHintCheck = 0;
   let lastRenderedVisible = false;
   const renderThrottle = createFrameThrottle(30);
@@ -588,7 +1031,7 @@ async function start() {
 
     const dt = clock.getDelta();
     mixer?.update(dt);
-    const p = actor.update(dt, clock.elapsedTime, stop.model.heightM);
+    const p = actor.update(dt, clock.elapsedTime, stop.model.heightM, { talking: isTalking() });
     const side = 1 / Math.sqrt(p.squash);
     motion.position.y = p.y;
     motion.scale.set(side, p.squash, side);
@@ -608,20 +1051,85 @@ async function start() {
     }
 
     const activeIdx = anchors.findIndex((a) => a.visible);
-    const visible = activeIdx !== -1;
+    let visible = false;
+    let activeRoot = null;
+    if (activeIdx !== -1) {
+      const entry = anchorEntries[activeIdx];
+      const ready = readyGuides.get(entry.stop.id);
+      if (ready) {
+        activate(ready);
+        activeRoot = roots[entry.region];
+        visible = true;
+      } else {
+        ensureGuide(entry.stop).catch(() => {});
+        scanHint.textContent = failedGuides.has(entry.stop.id)
+          ? 'No se pudo cargar el guía de esta parada.'
+          : `Cargando guía de ${entry.stop.name}…`;
+        scanHint.hidden = false;
+      }
+    }
     if (visible) {
-      roots[activeIdx].updateMatrixWorld(true);
-      roots[activeIdx].matrixWorld.decompose(rawPos, rawQuat, rawScale);
-      const next = poseStabilizer.update(rawPos, rawQuat, rawScale, dt);
+      // Recompute from MindAR's current anchor matrix: matrixWorld is otherwise only refreshed when
+      // a frame is drawn, and while a poster is lost MindAR sets its anchor to an all-zero matrix.
+      // Reading that stale zero matrix gave scale 0 and a NaN rotation, which stuck in the stabilizer
+      // and hid the guide when returning to a stop seen before.
+      activeRoot.updateWorldMatrix(true, false);
+      activeRoot.matrixWorld.decompose(rawPos, rawQuat, rawScale);
+      const poseUsable =
+        rawScale.x > 1e-9 && Number.isFinite(rawQuat.x + rawQuat.y + rawQuat.z + rawQuat.w + rawPos.x + rawPos.y + rawPos.z);
+      if (!poseUsable) visible = false;
+    }
+    if (visible) {
+      const useWorld = mindarFilterLight && gyroActive();
+      if (useWorld !== poseInWorld) {
+        resetPose();
+        poseInWorld = useWorld;
+      }
+      let next;
+      if (useWorld) {
+        qMeasured.fromArray(gravity.orientationAt(measuredAtMs - cameraLatencyMs));
+        rawPos.applyQuaternion(qMeasured);
+        rawQuat.premultiply(qMeasured);
+        if (measurementSeq !== fedSeq || !worldPose) {
+          fedSeq = measurementSeq;
+          worldPose = worldFilter.update(rawPos, rawQuat, rawScale, measuredAtMs / 1000);
+        }
+        next = poseStabilizer.update(worldPose.position, worldPose.quaternion, worldPose.scale, dt);
+      } else {
+        next = poseStabilizer.update(rawPos, rawQuat, rawScale, dt);
+      }
       stabilizedRoot.position.set(next.position.x, next.position.y, next.position.z);
       stabilizedRoot.quaternion.set(next.quaternion.x, next.quaternion.y, next.quaternion.z, next.quaternion.w);
       stabilizedRoot.scale.set(next.scale.x, next.scale.y, next.scale.z);
+      if (useWorld) {
+        // Back into the camera's frame with where the phone pointed when the frame on screen was taken
+        // (the video is ~cameraLatencyMs old). Using "now" would put the guide ahead of the image and
+        // make her shake against the poster when the hand trembles.
+        qNowInv.fromArray(gravity.orientationAt(performance.now() - cameraLatencyMs)).invert();
+        stabilizedRoot.position.applyQuaternion(qNowInv);
+        stabilizedRoot.quaternion.premultiply(qNowInv);
+      }
+      alignUpright();
       stabilizedRoot.visible = true;
-      staticVoice.update({ visible: true, poseChanged: next.changed, nowMs: now });
+      // Entrance + dialog start once the poster has been in view for a moment. Not "once the pose is
+      // still": a hand-held phone never keeps the pose still, so that only happened in photo mode.
+      staticVoice.update({ visible: true, poseChanged: false, nowMs: now });
+      const d = isDebug ? posterDistanceM(rawPos, rawScale.x) : null;
+      // Distances under 5 cm are not real readings: skip them.
+      if (d != null && d > 0.05) {
+        if (range.now == null) range.found = d;
+        range.now = d;
+        range.min = Math.min(range.min, d);
+        range.max = Math.max(range.max, d);
+      }
     } else {
       stabilizedRoot.visible = false;
       staticVoice.update({ visible: false, poseChanged: true, nowMs: now });
+      if (range.now != null) range.lost = range.now;
+      range.now = null;
     }
+    paintDebug(now);
+    updateDialog(visible, now);
 
     if (isMock) {
       const { yaw, pitch } = mockTransform.get();
@@ -658,7 +1166,7 @@ async function start() {
               cam.dimExposure().catch(() => {});
             }
           } else {
-            scanHint.textContent = 'Acércate o aléjate hasta que el póster ocupe ~⅓ de la pantalla.';
+            scanHint.textContent = framingHint();
           }
           scanHint.hidden = false;
         }
@@ -681,6 +1189,7 @@ startButton.addEventListener(
     startOverlay.hidden = true;
     bottomDock.hidden = false;
     unlockAudio(welcomeVoice);
+    gravity.start().then((ok) => console.info('[ar] gravity sensor', ok ? 'on' : 'unavailable'));
     if (isMock) {
       actionControls.hidden = false;
       mockControls.hidden = false;

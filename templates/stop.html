@@ -1,10 +1,12 @@
 <!doctype html>
+{%- set initial = stops | selectattr("id", "equalto", initial_stop_id) | first if initial_stop_id else None -%}
+{%- set heading = initial.name if initial else "Recorrido AR" %}
 <html lang="es">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <link rel="icon" href="data:,">
-    <title>{{ stop.name }}</title>
+    <title>{{ heading }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
     <script type="importmap">
       {
@@ -16,7 +18,7 @@
       }
     </script>
     <script type="application/json" id="stop-config">
-      {{ {"stop": stop, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
+      {{ {"stops": stops, "targets": targets, "initialStopId": initial_stop_id, "tracking": tracking, "staticBase": url_for('static', filename='')} | tojson }}
     </script>
     <script type="module" src="{{ url_for('static', filename='js/ar-stop.js') }}"></script>
   </head>
@@ -25,7 +27,7 @@
       <canvas id="capture-canvas" hidden></canvas>
     </div>
 
-    <header id="stop-title">{{ stop.name }}</header>
+    <header id="stop-title">{{ heading }}</header>
 
     <div id="mock-controls" class="mock-controls" role="toolbar" aria-label="Controles de transformación" hidden>
       <button id="mock-zoom-in" type="button" aria-label="Agrandar">
@@ -61,15 +63,24 @@
     </div>
 
     <div id="bottom-dock" class="bottom-dock" hidden>
+      <div id="dialog-box" class="dialog-box" hidden>
+        <p id="dialog-text" class="dialog-text" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="dialog-skip" type="button">Omitir</button>
+          <button id="dialog-next" type="button">Siguiente ›</button>
+        </div>
+      </div>
       <div id="action-controls" class="action-controls" role="toolbar" aria-label="Acciones del personaje" hidden>
-        <button id="action-greet" type="button">Saludar</button>
-        <button id="action-jump" type="button">Saltar</button>
+        <!-- Not offered in the tour: the guide bows and jumps on her own during the dialog. -->
+        <button id="action-greet" type="button" hidden>Saludar</button>
+        <button id="action-jump" type="button" hidden>Saltar</button>
+        <button id="action-replay" type="button" hidden>Escuchar otra vez</button>
       </div>
       <button id="capture-btn" class="capture-btn" type="button" hidden>Tomar foto</button>
       <button id="return-camera-btn" class="return-camera-btn" type="button" hidden>Volver a cámara</button>
     </div>
 
-    <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse, botones o flechas: rotar · R: pausar mouse · S: saludar · Espacio: saltar</p>
+    <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse, botones o flechas: rotar · R: pausar mouse · P: siguiente póster · N: siguiente línea</p>
 
     <button id="torch-toggle" class="torch-toggle" type="button" aria-pressed="false" aria-label="Activar linterna" hidden>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -79,21 +90,49 @@
     </button>
 
     <p id="scan-hint" class="scan-hint" aria-live="polite" hidden></p>
+    <pre id="debug-readout" class="debug-readout" hidden></pre>
+
+    <div id="calibration-panel" class="calibration-panel" hidden>
+      <div class="cal-header">
+        <div class="cal-title">Calibrar: <strong id="cal-stop"></strong><span id="cal-summary" class="cal-summary"></span></div>
+        <button id="cal-toggle" class="cal-toggle" type="button" aria-expanded="true">Ocultar</button>
+      </div>
+      <div class="cal-field">
+        <span>Ancho de la imagen (cm)</span>
+        <span class="cal-row">
+          <button type="button" data-cal="w" data-step="-0.5" aria-label="Menos ancho">−</button>
+          <input id="cal-w" type="number" inputmode="decimal" step="0.1" min="5" max="300">
+          <button type="button" data-cal="w" data-step="0.5" aria-label="Más ancho">+</button>
+        </span>
+      </div>
+      <div class="cal-field">
+        <span>Del piso al borde inferior (cm)</span>
+        <span class="cal-row">
+          <button type="button" data-cal="h" data-step="-1" aria-label="Más bajo">−</button>
+          <input id="cal-h" type="number" inputmode="decimal" step="1" min="0" max="400">
+          <button type="button" data-cal="h" data-step="1" aria-label="Más alto">+</button>
+        </span>
+      </div>
+      <div class="cal-actions">
+        <button id="cal-copy" type="button">Copiar valores</button>
+        <button id="cal-reset" type="button">Restablecer</button>
+      </div>
+    </div>
 
     <div id="start-overlay" class="overlay">
-      <h1>{{ stop.name }}</h1>
-      <p id="start-description">Apunta la cámara al póster de esta parada.</p>
+      <h1>{{ heading }}</h1>
+      <p id="start-description">Apunta la cámara a cualquier póster del recorrido y aparecerá su guía.</p>
       <div id="mock-instructions" class="mock-instructions" hidden>
         <h2>Controles del modo prueba</h2>
         <ul>
           <li><strong>Zoom:</strong> rueda del mouse o botones <strong>+</strong> / <strong>−</strong> en la esquina derecha.</li>
           <li><strong>Rotar modelo:</strong> mueve el mouse, usa los botones de giro o las flechas (<kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd>).</li>
           <li><strong>Pausar rotación con mouse:</strong> pulsa el icono de mouse o la tecla <kbd>R</kbd> (las flechas, botones y zoom siguen activos).</li>
-          <li><strong>Acciones:</strong> <kbd>S</kbd> saludar · <kbd>Espacio</kbd> saltar (o los botones de abajo).</li>
+          <li><strong>Diálogo:</strong> <kbd>N</kbd> pasa a la siguiente línea.</li>
         </ul>
       </div>
       <button id="start-button" type="button">Comenzar</button>
-      <p class="voice-credit">Voz: VOICEVOX:四国めたん</p>
+      <p class="voice-credit">Voz: VOICEVOX:四国めたん · Diálogos: ElevenLabs</p>
     </div>
 
     <div id="error-box" class="overlay" hidden>

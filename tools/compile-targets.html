@@ -40,8 +40,60 @@
         return btoa(binary);
       }
 
+      // Feature points per pyramid scale for one compiled target (scale 1 = full size).
+      function pointCounts(targetData) {
+        return targetData.matchingData.map((level) => level.maximaPoints.length + level.minimaPoints.length);
+      }
+
+      async function flatten(url) {
+        const img = await loadImage(url);
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth;
+        c.height = img.naturalHeight;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0);
+        return c;
+      }
+
+      /*
+       * ?srcs=/static/stops/a/target.png,/static/stops/b/target.png
+       * One full-image target per source, in order (target index = position in the list),
+       * compiled into a single .mind.
+       */
+      async function runMulti(srcs) {
+        const images = [];
+        for (const url of srcs) images.push(await canvasToImage(await flatten(url)));
+        const compiler = new Compiler();
+        await compiler.compileImageTargets(images, (progress) => {
+          document.getElementById('status').textContent = `Compiling... ${Math.round(progress)}%`;
+        });
+        const bytes = new Uint8Array(await compiler.exportData());
+        const targets = srcs.map((src, i) => ({
+          index: i,
+          src,
+          width: images[i].naturalWidth,
+          height: images[i].naturalHeight,
+          pointsPerScale: pointCounts(compiler.data[i]),
+        }));
+        const mindA = document.createElement('a');
+        mindA.href = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+        mindA.download = 'targets.mind';
+        mindA.textContent = 'Download targets.mind';
+        document.getElementById('links').append(mindA);
+        const pre = document.createElement('pre');
+        pre.textContent = targets
+          .map((t) => `${t.index} ${t.src}  points/scale: ${t.pointsPerScale.join(' ')}`)
+          .join('\n');
+        document.getElementById('links').append(pre);
+        document.getElementById('status').textContent = `Done (${srcs.length} targets, ${bytes.length} bytes)`;
+        window.COMPILED = { targets, mindBytes: bytes.length, mindBase64: bytesToBase64(bytes), done: true };
+      }
+
       async function run() {
         const params = new URLSearchParams(location.search);
+        if (params.get('srcs')) return runMulti(params.get('srcs').split(',').filter(Boolean));
         const srcUrl = params.get('src') || '/static/stops/acecom/target.png';
         const srcImg = await loadImage(srcUrl);
 
