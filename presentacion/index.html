@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía AR de la Facultad · Presentación</title>
+<!-- Tailwind (CDN). Sin preflight para no pisar la tipografía propia de las diapositivas. -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config={
+  corePlugins:{preflight:false},
+  theme:{extend:{
+    colors:{ink:{DEFAULT:'#eef1ff',2:'#aab3d6',3:'#6f79a3'},surface:{DEFAULT:'#0f1530',2:'#151d3d'},line:'#26305a',
+      ar:{teal:'#2ee6d6',violet:'#9b8cff',pink:'#ff6fb1',amber:'#ffc65c',lime:'#9dfc7a'},before:'#7b74c9',after:'#109fae'},
+    fontFamily:{mono:['ui-monospace','JetBrains Mono','Fira Code','Menlo','monospace']},
+  }}
+};
+</script>
+<!-- anime.js: transiciones, contadores y gráficos -->
+<script src="https://cdn.jsdelivr.net/npm/animejs@3.2.2/lib/anime.min.js"></script>
+<!-- three.js: la copia local del proyecto (r160) y sus addons -->
+<script type="importmap">
+{ "imports": {
+  "three": "../static/libs/three/three.module.min.js",
+  "three/addons/": "../static/libs/three/addons/"
+} }
+</script>
+<style>
+:root{
+  --bg:#070b1a; --surface:#0f1530; --surface-2:#151d3d; --line:#26305a;
+  --ink:#eef1ff; --ink-2:#aab3d6; --ink-3:#6f79a3;
+  --teal:#2ee6d6; --violet:#9b8cff; --pink:#ff6fb1; --amber:#ffc65c; --lime:#9dfc7a;
+  --before:#7b74c9; --after:#109fae;
+  --grad:linear-gradient(110deg,var(--teal),var(--violet) 55%,var(--pink));
+  --mono:ui-monospace,"JetBrains Mono","Fira Code",Menlo,Consolas,monospace;
+  --sans:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* ---------- fondo animado ---------- */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.blob{position:absolute;width:55vmax;height:55vmax;border-radius:50%;filter:blur(90px);opacity:.28;animation:float 22s ease-in-out infinite}
+.blob.b1{background:var(--teal);top:-20vmax;left:-15vmax}
+.blob.b2{background:var(--violet);bottom:-25vmax;right:-15vmax;animation-delay:-8s}
+.blob.b3{background:var(--pink);top:30%;left:45%;width:30vmax;height:30vmax;opacity:.16;animation-delay:-14s}
+@keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(6vmax,4vmax) scale(1.1)}66%{transform:translate(-4vmax,6vmax) scale(.92)}}
+.floor{position:absolute;left:-50%;right:-50%;bottom:-10%;height:55%;
+  background-image:linear-gradient(rgba(46,230,214,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(155,140,255,.18) 1px,transparent 1px);
+  background-size:60px 60px;transform:perspective(500px) rotateX(62deg);transform-origin:top;
+  mask-image:linear-gradient(to bottom,transparent,#000 40%);animation:scroll 6s linear infinite}
+@keyframes scroll{to{background-position:0 60px,0 0}}
+
+/* ---------- slides ---------- */
+.deck{position:relative;z-index:1;height:100%}
+.slide{position:absolute;inset:0;padding:5.5vh 6vw 9vh;display:flex;flex-direction:column;
+  opacity:0;visibility:hidden;transform:translateX(6vw) scale(.98);transition:opacity .6s var(--ease),transform .7s var(--ease),visibility 0s .7s}
+.slide.active{opacity:1;visibility:visible;transform:none;transition:opacity .6s var(--ease),transform .7s var(--ease),visibility 0s}
+.slide.past{transform:translateX(-6vw) scale(.98)}
+.slide .reveal{opacity:0}
+.no-anime .slide .reveal{opacity:1}
+.three-canvas{position:absolute;inset:0;width:100%!important;height:100%!important;border:0;background:transparent;border-radius:0;cursor:grab}
+.three-canvas:active{cursor:grabbing}
+.has-three .svg-fallback{display:none}
+
+.kicker{font:600 .8rem/1 var(--mono);letter-spacing:.22em;text-transform:uppercase;color:var(--teal);display:flex;gap:.7rem;align-items:center}
+.kicker::before{content:"";width:28px;height:2px;background:var(--grad)}
+h1{font-size:clamp(2.6rem,6.2vw,5.6rem);line-height:1.02;font-weight:800;letter-spacing:-.03em}
+h2{font-size:clamp(1.7rem,3.2vw,2.8rem);line-height:1.1;font-weight:750;letter-spacing:-.02em;margin:.6rem 0 1.2rem}
+h3{font-size:1.1rem;font-weight:700;margin-bottom:.4rem}
+p,li{color:var(--ink-2);line-height:1.55;font-size:clamp(.92rem,1.15vw,1.08rem)}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;background-size:200% auto;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.muted{color:var(--ink-3)}
+code.i{font-family:var(--mono);font-size:.88em;background:rgba(155,140,255,.14);color:#d5cdff;padding:.08em .4em;border-radius:6px}
+.row{display:flex;gap:2.2vw;flex:1;min-height:0}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:1rem}
+.card{background:linear-gradient(160deg,rgba(21,29,61,.92),rgba(15,21,48,.85));border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.3rem;
+  box-shadow:0 20px 50px -25px rgba(0,0,0,.8);transition:transform .35s var(--ease),border-color .35s}
+.card.hover:hover{transform:translateY(-4px);border-color:rgba(46,230,214,.5)}
+.tag{display:inline-block;font:600 .7rem/1 var(--mono);padding:.35rem .55rem;border-radius:99px;border:1px solid var(--line);color:var(--ink-2);margin:.15rem .2rem .15rem 0}
+.tag.t{border-color:rgba(46,230,214,.5);color:var(--teal)}
+.tag.v{border-color:rgba(155,140,255,.5);color:var(--violet)}
+.tag.p{border-color:rgba(255,111,177,.5);color:var(--pink)}
+.tag.a{border-color:rgba(255,198,92,.5);color:var(--amber)}
+ul.clean{list-style:none;display:flex;flex-direction:column;gap:.55rem}
+ul.clean li{padding-left:1.4rem;position:relative}
+ul.clean li::before{content:"";position:absolute;left:0;top:.6em;width:8px;height:8px;border-radius:2px;background:var(--grad);transform:rotate(45deg)}
+.btn{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:.5rem .85rem;font-size:.85rem;transition:all .2s}
+.btn:hover{border-color:var(--teal);color:var(--teal)}
+.btn.on{background:rgba(46,230,214,.14);border-color:var(--teal);color:var(--teal)}
+.btns{display:flex;flex-wrap:wrap;gap:.45rem}
+
+/* ---------- código ---------- */
+.code-wrap{position:relative;border-radius:14px;border:1px solid var(--line);background:#0a0f24;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.code-head{display:flex;align-items:center;gap:.5rem;padding:.55rem .9rem;border-bottom:1px solid var(--line);background:#0d1330;font:500 .75rem var(--mono);color:var(--ink-3)}
+.code-head i{width:10px;height:10px;border-radius:50%;background:#ff5f57}.code-head i:nth-child(2){background:#febc2e}.code-head i:nth-child(3){background:#28c840}
+.code-head span{margin-left:.5rem}
+.code-head .copy{margin-left:auto;background:none;border:1px solid var(--line);border-radius:6px;padding:.15rem .5rem;font:inherit;color:var(--ink-3)}
+.code-head .copy:hover{color:var(--teal);border-color:var(--teal)}
+pre.code{font:400 clamp(.68rem,.86vw,.82rem)/1.6 var(--mono);padding:.9rem 1rem;overflow:auto;color:#cfd6ff;tab-size:2;flex:1}
+.tok-c{color:#6b76a6;font-style:italic}.tok-s{color:#9dfc7a}.tok-n{color:#ffc65c}.tok-k{color:#ff6fb1}.tok-f{color:#2ee6d6}.tok-p{color:#9b8cff}
+.tabs{display:flex;gap:.3rem;margin-bottom:.5rem}
+.tabs button{background:none;border:1px solid transparent;border-radius:8px;padding:.35rem .7rem;font:500 .78rem var(--mono);color:var(--ink-3)}
+.tabs button.on{border-color:var(--line);background:var(--surface-2);color:var(--teal)}
+.tabpane{display:none;flex:1;min-height:0}.tabpane.on{display:flex}
+
+/* ---------- navegación ---------- */
+.progress{position:fixed;top:0;left:0;height:3px;background:var(--grad);z-index:5;transition:width .6s var(--ease);box-shadow:0 0 12px var(--teal)}
+.nav{position:fixed;bottom:2.2vh;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:.8rem;
+  background:rgba(15,21,48,.75);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:99px;padding:.4rem .6rem}
+.nav button.arrow{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface-2);display:grid;place-items:center;font-size:1rem;transition:all .2s}
+.nav button.arrow:hover{border-color:var(--teal);color:var(--teal)}
+.dots{display:flex;gap:6px}
+.dots button{width:8px;height:8px;border-radius:99px;border:0;background:var(--line);transition:all .35s var(--ease);position:relative}
+.dots button.on{width:26px;background:var(--grad)}
+.dots button:hover::after{content:attr(data-t);position:absolute;bottom:18px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--surface-2);border:1px solid var(--line);padding:.3rem .55rem;border-radius:8px;font-size:.72rem;color:var(--ink)}
+.counter{font:600 .78rem var(--mono);color:var(--ink-3);min-width:52px;text-align:center}
+.hint{position:fixed;bottom:2.6vh;right:2vw;z-index:5;font:500 .72rem var(--mono);color:var(--ink-3)}
+.section-chip{position:fixed;top:2.4vh;right:2vw;z-index:5;font:600 .72rem var(--mono);letter-spacing:.15em;text-transform:uppercase;padding:.4rem .75rem;border-radius:99px;border:1px solid var(--line);background:rgba(15,21,48,.7);color:var(--ink-2)}
+.section-chip b{color:var(--teal)}
+
+/* ---------- portada ---------- */
+.cover{justify-content:center}
+.cover .sub{font-size:clamp(1rem,1.6vw,1.35rem);max-width:46ch;margin-top:1.4rem}
+.cover-meta{display:flex;gap:.6rem;margin-top:2rem;flex-wrap:wrap}
+.cover-visual{position:absolute;right:6vw;top:50%;transform:translateY(-50%);width:min(34vw,460px);aspect-ratio:3/4}
+.poster{position:absolute;left:4%;top:8%;width:52%;aspect-ratio:943/1024;border-radius:6px;overflow:hidden;box-shadow:0 30px 60px -20px #000;
+  background:#fff center/cover no-repeat;transform:perspective(900px) rotateY(18deg);animation:bob 6s ease-in-out infinite}
+@keyframes bob{50%{transform:perspective(900px) rotateY(12deg) translateY(-8px)}}
+.scan{position:absolute;inset:0;border:2px solid var(--teal);border-radius:6px;box-shadow:0 0 25px var(--teal) inset}
+.scan::after{content:"";position:absolute;left:0;right:0;height:3px;background:var(--teal);box-shadow:0 0 18px 4px var(--teal);animation:sweep 2.4s ease-in-out infinite}
+@keyframes sweep{0%,100%{top:0}50%{top:calc(100% - 3px)}}
+.corner{position:absolute;width:18px;height:18px;border:3px solid var(--teal)}
+.corner.tl{left:-8px;top:-8px;border-right:0;border-bottom:0}.corner.tr{right:-8px;top:-8px;border-left:0;border-bottom:0}
+.corner.bl{left:-8px;bottom:-8px;border-right:0;border-top:0}.corner.br{right:-8px;bottom:-8px;border-left:0;border-top:0}
+.guide-fig{position:absolute;right:2%;bottom:2%;width:38%;animation:breathe 2.5s ease-in-out infinite;transform-origin:bottom center}
+@keyframes breathe{50%{transform:scaleY(1.03) rotate(1.2deg)}}
+.bubble{position:absolute;right:28%;top:2%;background:var(--surface-2);border:1px solid var(--teal);border-radius:14px 14px 14px 2px;padding:.6rem .8rem;font-size:.82rem;color:var(--ink);max-width:62%;
+  animation:pop 6s var(--ease) infinite}
+@keyframes pop{0%,8%{opacity:0;transform:scale(.6) translateY(10px)}14%,80%{opacity:1;transform:none}90%,100%{opacity:0;transform:translateY(-6px)}}
+
+/* ---------- teoría ---------- */
+.step-n{font:800 2.4rem/1 var(--mono);opacity:.9}
+.formula{font:500 .95rem/1.5 var(--mono);color:var(--ink);background:#0a0f24;border:1px dashed var(--line);border-radius:10px;padding:.6rem .8rem;margin-top:.6rem}
+.feat-demo{position:relative;height:120px;margin-top:.6rem;border-radius:10px;overflow:hidden;background:#fff center/cover}
+.feat-demo i{position:absolute;width:7px;height:7px;border:2px solid #ff2d7a;border-radius:50%;transform:translate(-50%,-50%) scale(0);animation:ping 2.8s var(--ease) infinite}
+@keyframes ping{10%,70%{transform:translate(-50%,-50%) scale(1)}90%,100%{transform:translate(-50%,-50%) scale(0)}}
+.axes{position:relative;height:130px;margin-top:.5rem}
+
+/* ---------- antes / después ---------- */
+.switch{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:4px;position:relative}
+.switch button{border:0;background:none;padding:.5rem 1.1rem;border-radius:99px;font-weight:600;font-size:.88rem;position:relative;z-index:1;color:var(--ink-3);transition:color .3s}
+.switch button.on{color:#06101f}
+.switch .knob{position:absolute;top:4px;bottom:4px;border-radius:99px;background:var(--grad);transition:all .45s var(--ease)}
+.metric{padding:1.1rem;text-align:left}
+.metric .big{font:800 clamp(1.8rem,3vw,2.7rem)/1 var(--sans);letter-spacing:-.02em;transition:all .5s var(--ease)}
+.metric .lbl{font-size:.82rem;color:var(--ink-3);margin-top:.45rem}
+.metric .det{font-size:.8rem;color:var(--ink-2);margin-top:.5rem;min-height:2.6em}
+.flip .big{animation:flipin .5s var(--ease)}
+@keyframes flipin{from{opacity:0;transform:rotateX(70deg)}}
+
+/* ---------- pipeline ---------- */
+.pipe{display:flex;align-items:stretch;gap:0;margin-top:.6rem;position:relative}
+.stage{flex:1;position:relative;padding:1rem .8rem;border-radius:14px;border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:all .3s var(--ease);text-align:center}
+.stage:hover,.stage.on{border-color:var(--teal);transform:translateY(-6px);box-shadow:0 14px 40px -18px var(--teal)}
+.stage .ic{font-size:1.6rem}
+.stage .nm{font-weight:700;font-size:.88rem;margin-top:.35rem}
+.stage .fl{font:500 .68rem var(--mono);color:var(--ink-3);margin-top:.25rem}
+.link{width:3vw;min-width:22px;position:relative;align-self:center;height:2px;background:var(--line)}
+.link::after{content:"";position:absolute;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal);animation:flow 1.6s linear infinite}
+@keyframes flow{from{left:0}to{left:calc(100% - 8px)}}
+.stage-info{margin-top:1.4rem;min-height:8rem}
+.hz{font:600 .7rem var(--mono);color:var(--amber)}
+
+/* ---------- demos ---------- */
+canvas{display:block;width:100%;border-radius:12px;background:#0a0f24;border:1px solid var(--line)}
+.stat{display:flex;gap:1rem;flex-wrap:wrap}
+.stat div{font:600 .8rem var(--mono);color:var(--ink-2)}
+.stat b{font-size:1.15rem;display:block}
+input[type=range]{width:100%;accent-color:var(--teal)}
+label.sl{font:500 .78rem var(--mono);color:var(--ink-2);display:flex;flex-direction:column;gap:.3rem}
+
+.stage3d{position:relative;flex:1;min-height:240px;border-radius:14px;border:1px solid var(--line);background:radial-gradient(ellipse at 50% 100%,rgba(46,230,214,.18),transparent 60%),#0a0f24;overflow:hidden}
+.stage3d .wall-poster{position:absolute;left:12%;top:16%;width:26%;aspect-ratio:943/1024;background:#fff center/cover;border-radius:4px;box-shadow:0 10px 30px #000}
+.stage3d .ground{position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,rgba(155,140,255,.12));border-top:1px dashed rgba(155,140,255,.35)}
+#fig{position:absolute;bottom:22%;left:56%;width:22%;height:62%;transform-origin:50% 100%}
+#fig svg{width:100%;height:100%;overflow:visible}
+.subs{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:88%;text-align:center;font-size:clamp(.85rem,1.1vw,1rem);background:rgba(0,0,0,.65);padding:.55rem .9rem;border-radius:10px;color:#fff;min-height:2.4em;transition:opacity .3s}
+.subs:empty{opacity:0}
+
+.states{display:flex;gap:.4rem;flex-wrap:wrap}
+.states span{font:600 .72rem var(--mono);padding:.4rem .65rem;border-radius:8px;border:1px solid var(--line);color:var(--ink-3);transition:all .3s}
+.states span.on{color:#06101f;background:var(--teal);border-color:var(--teal);box-shadow:0 0 18px -4px var(--teal)}
+.lines{display:flex;flex-direction:column;gap:.35rem;font-size:.82rem}
+.lines div{padding:.4rem .6rem;border-radius:8px;border-left:3px solid var(--line);color:var(--ink-3);transition:all .3s}
+.lines div.on{border-color:var(--pink);background:rgba(255,111,177,.08);color:var(--ink)}
+.lines div.done{color:var(--ink-2);border-color:var(--after)}
+
+.phone{width:150px;height:270px;border-radius:26px;border:3px solid #3a4475;background:#0a0f24;position:relative;margin:auto;transition:transform .15s linear;box-shadow:0 20px 50px -20px #000}
+.phone::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:5px;border-radius:9px;background:#3a4475;transform:translateX(-50%)}
+.phone .screen{position:absolute;inset:18px 10px;border-radius:12px;overflow:hidden;background:linear-gradient(#18224a,#0a0f24)}
+.phone .mini{position:absolute;left:50%;top:50%;width:34px;height:90px;margin:-45px 0 0 -17px;transition:transform .15s linear}
+.phone .mini svg{width:100%;height:100%}
+.uparrow{position:absolute;left:50%;top:50%;width:2px;height:70px;background:var(--amber);transform-origin:50% 100%;margin-left:-1px;margin-top:-70px;transition:transform .15s linear;opacity:.8}
+.uparrow::after{content:"";position:absolute;top:-6px;left:-5px;border:6px solid transparent;border-bottom-color:var(--amber);border-top:0}
+
+.dp-frame{position:relative;aspect-ratio:16/9;border-radius:12px;background:linear-gradient(135deg,#1b2350,#0c1230);border:1px solid var(--line);overflow:hidden}
+.dp-frame .tiny{position:absolute;left:46.5%;top:44%;width:7%;aspect-ratio:943/1024;background:#fff center/cover;border-radius:2px}
+.dp-box{position:absolute;border:2px solid var(--pink);border-radius:6px;transition:all .45s var(--ease);box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.dp-label{position:absolute;top:8px;left:10px;font:700 .72rem var(--mono);background:var(--pink);color:#06101f;padding:.25rem .5rem;border-radius:6px}
+
+/* ---------- charts ---------- */
+.legend{display:flex;gap:1rem;font-size:.78rem;color:var(--ink-2);align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:.35rem;vertical-align:-1px}
+.mc{padding:1rem}
+.mc h4{font-size:.82rem;font-weight:600;color:var(--ink-2);margin-bottom:.7rem}
+.bar-row{display:grid;grid-template-columns:56px 1fr;align-items:center;gap:.5rem;margin:.3rem 0;font-size:.74rem;color:var(--ink-3)}
+.bar{height:16px;border-radius:0 4px 4px 0;width:0;position:relative;cursor:default}
+.bar span{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);font:600 .74rem var(--mono);color:var(--ink);white-space:nowrap}
+.delta{font:800 1.1rem var(--mono);color:var(--lime);float:right}
+.vchart{display:flex;align-items:flex-end;gap:1.4rem;height:200px;border-bottom:1px solid var(--line);padding:0 .5rem;position:relative}
+.vgroup{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%;position:relative}
+.vbar{flex:1;height:0;border-radius:4px 4px 0 0;position:relative}
+.vbar span{position:absolute;top:-1.3em;left:50%;transform:translateX(-50%);font:600 .68rem var(--mono);color:var(--ink)}
+.vlabels{display:flex;gap:1.4rem;padding:0 .5rem;margin-top:.35rem}
+.vlabels div{flex:1;text-align:center;font:500 .7rem var(--mono);color:var(--ink-3)}
+.grid-line{position:absolute;left:0;right:0;border-top:1px dashed rgba(111,121,163,.25);font:500 .62rem var(--mono);color:var(--ink-3)}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem;font-size:.75rem;color:var(--ink);opacity:0;transition:opacity .15s;max-width:240px;box-shadow:0 10px 30px -10px #000}
+table.data{width:100%;border-collapse:collapse;font-size:.76rem;font-family:var(--mono)}
+table.data th,table.data td{padding:.35rem .5rem;border-bottom:1px solid var(--line);text-align:right;color:var(--ink-2)}
+table.data th:first-child,table.data td:first-child{text-align:left}
+.hidden{display:none!important}
+
+/* ---------- galería ---------- */
+.pcard{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;aspect-ratio:3/4;cursor:pointer;transition:transform .4s var(--ease),box-shadow .4s}
+.pcard img{width:100%;height:100%;object-fit:contain;background:#fff;transition:transform .5s var(--ease)}
+.pcard:hover{transform:translateY(-8px) rotate(-1deg);box-shadow:0 20px 40px -15px var(--teal)}
+.pcard:hover img{transform:scale(1.06)}
+.pcard .cap{position:absolute;left:0;right:0;bottom:0;padding:.5rem;background:linear-gradient(transparent,rgba(7,11,26,.95));font:700 .74rem var(--mono);color:#fff}
+.pcard .cap small{display:block;font-weight:500;color:var(--teal);font-size:.64rem}
+
+.todo li{display:flex;gap:.6rem;align-items:flex-start}
+.check{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:.75rem;margin-top:.15rem}
+.check.ok{background:var(--after);border-color:var(--after);color:#06101f}
+
+@media (max-width:900px){
+  .row{flex-direction:column;overflow:auto}
+  .cover-visual{display:none}.slide{overflow:auto}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.slide .reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div><div class="floor"></div></div>
+<div class="progress" id="progress"></div>
+<div class="section-chip" id="chip"><b>01</b> · Portada</div>
+<div class="tip" id="tip"></div>
+
+<main class="deck" id="deck">
+
+<!-- 1 · PORTADA -->
+<section class="slide cover" data-sec="Portada">
+  <div class="kicker reveal" style="--i:0">Computación Gráfica · PC4</div>
+  <h1 class="reveal" style="--i:1">Guía AR<br><span class="grad">de la Facultad</span></h1>
+  <p class="sub reveal" style="--i:2">Un recorrido en realidad aumentada en el navegador: cada póster de una asociación estudiantil hace aparecer a su guía 3D <b>a tamaño real</b>, que saluda y se presenta con voz y subtítulos.</p>
+  <div class="cover-meta reveal" style="--i:3">
+    <span class="tag t">MindAR 1.2.5</span><span class="tag v">three.js r160</span><span class="tag p">WebGL</span><span class="tag a">Flask</span><span class="tag">ElevenLabs</span><span class="tag">DeviceOrientation</span>
+  </div>
+  <p class="reveal mt-6 font-mono text-xs text-ink-3">Esta presentación: <span class="text-ar-violet">three.js</span> (modelos reales del guía) · <span class="text-ar-pink">anime.js</span> (transiciones) · <span class="text-ar-teal">Tailwind CSS</span> (maquetación)</p>
+  <div class="cover-visual reveal" style="--i:2">
+    <div class="poster" style="background-image:url(../static/stops/aedici/target.png)">
+      <div class="scan"></div><i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+    </div>
+    <div class="bubble">¡Hola, hola! Bienvenido a AEDICI…</div>
+    <div id="coverGuide" class="absolute -right-[6%] bottom-0 w-[62%] h-[96%]" title="Modelo real del guía (three.js) · arrastra para girarlo"></div>
+    <svg class="guide-fig svg-fallback" viewBox="0 0 60 150" aria-hidden="true">
+      <defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9b8cff"/><stop offset="1" stop-color="#2ee6d6"/></linearGradient></defs>
+      <ellipse cx="30" cy="147" rx="22" ry="3" fill="#000" opacity=".4"/>
+      <circle cx="30" cy="20" r="14" fill="url(#gg)"/>
+      <path d="M14 40 Q30 32 46 40 L50 95 L10 95 Z" fill="url(#gg)" opacity=".9"/>
+      <rect x="16" y="95" width="10" height="50" rx="5" fill="#9b8cff"/><rect x="34" y="95" width="10" height="50" rx="5" fill="#9b8cff"/>
+    </svg>
+  </div>
+</section>
+
+<!-- 2 · TEORÍA 1 -->
+<section class="slide" data-sec="Teoría">
+  <div class="kicker reveal">Teoría · 1 / 2</div>
+  <h2 class="reveal" style="--i:1">Seguimiento por imagen: del píxel a la <span class="grad">pose 6DoF</span></h2>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4 flex-1 min-h-0">
+    <div class="card hover reveal" style="--i:2">
+      <div class="step-n grad">01</div><h3>Puntos característicos</h3>
+      <p>El póster se compila a un <code class="i">.mind</code>: puntos de esquina/textura (tipo FREAK) a varias escalas. En cada frame se buscan esos mismos puntos en la cámara.</p>
+      <div class="feat-demo" id="featDemo" style="background-image:url(../static/stops/gem/target.png)"></div>
+    </div>
+    <div class="card hover reveal" style="--i:3">
+      <div class="step-n grad">02</div><h3>Homografía → pose</h3>
+      <p>Con ≥ 4 correspondencias se estima la homografía <b>H</b> (RANSAC) y, con la intrínseca de la cámara <b>K</b>, se descompone en rotación y traslación del póster respecto a la cámara.</p>
+      <div class="formula">x<sub>img</sub> ∼ K · [ R | t ] · X<sub>póster</sub><br>H = K · [ r₁ r₂ t ]</div>
+      <p class="muted" style="font-size:.8rem;margin-top:.5rem">Luego MindAR <i>sigue</i> (tracking) en vez de volver a detectar: más barato por frame.</p>
+    </div>
+    <div class="card hover reveal" style="--i:4">
+      <div class="step-n grad">03</div><h3>Filtrado del ruido</h3>
+      <p>La pose medida tiembla (ruido sub-píxel amplificado por la distancia). Se usa el <b>filtro One-Euro</b>: un paso-bajo cuya frecuencia de corte sube con la velocidad.</p>
+      <div class="formula">f<sub>c</sub> = f<sub>min</sub> + β·|ẋ|<br>α = 1 / (1 + τ/Δt) , τ = 1/(2πf<sub>c</sub>)<br>x̂ₖ = α·xₖ + (1−α)·x̂ₖ₋₁</div>
+      <p class="muted" style="font-size:.8rem;margin-top:.5rem">Quieto → mucho suavizado. Rápido → poco retardo.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · TEORÍA 2 -->
+<section class="slide" data-sec="Teoría">
+  <div class="kicker reveal">Teoría · 2 / 2</div>
+  <h2 class="reveal" style="--i:1">Gráficos 3D sobre la cámara: <span class="grad">espacios, cuaterniones y sensores</span></h2>
+  <div class="row">
+    <div class="col">
+      <div class="card hover reveal" style="--i:2">
+        <h3>🧭 Grafo de escena y espacios de coordenadas</h3>
+        <p>La cámara de three.js queda fija en el origen; MindAR mueve un <code class="i">anchor.group</code> con la matriz del póster. Debajo colgamos un sistema propio <b>en metros</b>, con origen en el centro del póster:</p>
+        <p style="margin-top:.5rem"><span class="tag t">+X derecha</span><span class="tag v">+Y arriba</span><span class="tag p">+Z hacia el visitante</span></p>
+        <div class="formula">M<sub>mundo</sub> = M<sub>anchor</sub> · S(1/ancho<sub>m</sub>) · T(pies) · R<sub>y</sub>(θ) · S(altura)</div>
+      </div>
+      <div class="card hover reveal" style="--i:3">
+        <h3>🌀 Cuaterniones y SLERP</h3>
+        <p>Las rotaciones se interpolan sobre la esfera unidad (sin gimbal lock, velocidad angular constante):</p>
+        <div class="formula">slerp(q₀,q₁,t) = sin((1−t)θ)/sinθ · q₀ + sin(tθ)/sinθ · q₁</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card hover reveal" style="--i:4">
+        <h3>📱 Sensores inerciales (DeviceOrientation)</h3>
+        <p>El teléfono da ángulos α, β, γ (orden Z·X·Y). De ahí sale la <b>gravedad</b> en coordenadas del dispositivo, que fija el "arriba" real, y la orientación completa (giroscopio, ~60 Hz) que es más rápida que el tracker (~15 Hz).</p>
+        <div class="formula">up<sub>dev</sub> = Rᵀ·(0,0,1) = ( −sinγ·cosβ , sinβ , cosγ·cosβ )</div>
+      </div>
+      <div class="card hover reveal" style="--i:5">
+        <h3>🎞 Animación procedural y bucle de render</h3>
+        <p>Sin esqueleto (modelos estáticos): la animación es una función del tiempo aplicada a escala/rotación del grupo — <b>smoothstep</b> para entradas suaves, <b>parábola</b> para el salto y conservación de volumen (squash &amp; stretch).</p>
+        <div class="formula">s(x) = t²(3−2t) · y(t) = 4h·t(1−t) · sx = sz = 1/√sy</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · ANTES / DESPUÉS -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Punto de partida</div>
+  <h2 class="reveal" style="--i:1">Del demo original <span class="muted">(WebXR-demo2)</span> a un <span class="grad">tour completo</span></h2>
+  <div class="reveal" style="--i:2"><div class="switch" id="baSwitch"><span class="knob"></span><button data-v="0">Repo original</button><button data-v="1" class="on">Nuestro proyecto</button></div></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mt-6" id="baGrid"></div>
+  <p class="reveal muted" style="--i:6;margin-top:1.2rem;font-size:.85rem">El demo original (commit <code class="i">5a97c88</code>) mostraba un modelo sobre un único póster A4, sin estabilización, audio ni diálogo. Diff total sin librerías ni binarios: <b style="color:var(--lime)">56 archivos, +6 262 / −146 líneas</b>.</p>
+</section>
+
+<!-- 5 · PIPELINE -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Arquitectura</div>
+  <h2 class="reveal" style="--i:1">El recorrido de un frame — <span class="grad">haz clic en cada etapa</span></h2>
+  <div class="pipe reveal" style="--i:2" id="pipe"></div>
+  <div class="card stage-info reveal" style="--i:3" id="stageInfo"></div>
+</section>
+
+<!-- 6 · MULTI-TARGET + METROS -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Código · Escáner y colocación</div>
+  <h2 class="reveal" style="--i:1">Un escáner, 7 pósters, guías <span class="grad">a tamaño real</span></h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2;flex:.85">
+      <ul class="clean">
+        <li>Los 7 pósters se compilan en <b>un solo</b> <code class="i">targets.mind</code>; MindAR escucha todos a la vez y el guía se elige por el <code class="i">targetIndex</code> detectado (sin QR).</li>
+        <li>Cada guía se construye la primera vez que se ve su póster y se reutiliza (carga perezosa, <code class="i">hideNodes: ["base"]</code> quita la peana de la figura).</li>
+        <li>Las unidades de MindAR (1 = ancho del póster) se convierten a <b>metros</b>; con <code class="i">posterBottomHeightM</code> los pies del guía quedan en el suelo.</li>
+        <li><code class="i">?calibrate</code>: panel en sitio para ancho impreso y altura del borde; el guía se recoloca en vivo.</li>
+        <li><code class="i">recommendedViewDistanceM</code> indica a qué distancia pararse para ver al guía de pies a cabeza (FOV vertical ≈ 66°).</li>
+      </ul>
+    </div>
+    <div class="col reveal" style="--i:3">
+      <div class="tabs" data-tabs="t6"><button class="on">wall-layout.js</button><button>framing.js</button><button>stops.json</button></div>
+      <div class="tabpane on" data-pane="t6"><div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/wall-layout.js</span><button class="copy">copiar</button></div>
+<pre class="code">// Transform del póster dentro de un anchor de MindAR: unidad local = metros,
+// origen = centro de TODO el póster aunque se siga una sub-región.
+export function wallRootTransform(stop, [rx, ry, rw, rh] = [0, 0, 1, 1]) {
+  const posterWidthM = stop.posterWidthM;
+  const posterHeightM = posterWidthM * (stop.posterAspect > 0 ? stop.posterAspect : 1);
+  const subWidthM = posterWidthM * rw;
+  return {
+    scale: 1 / subWidthM,
+    x: ((0.5 - rx - rw / 2) * posterWidthM) / subWidthM,
+    y: (-(0.5 - ry - rh / 2) * posterHeightM) / subWidthM,
+  };
+}
+
+// Dónde van los pies: con posterBottomHeightM, la Y se mide desde el suelo.
+export function holderPosition(stop) {
+  const [x = 0, y = 0, z = 0] = stop.model?.position ?? [];
+  let floorY = 0;
+  if (stop.posterBottomHeightM != null) {
+    const posterHeightM = stop.posterWidthM * (stop.posterAspect > 0 ? stop.posterAspect : 1);
+    floorY = -(stop.posterBottomHeightM + posterHeightM / 2);
+  }
+  return [x, floorY + y, z];
+}</pre></div></div>
+      <div class="tabpane" data-pane="t6"><div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/framing.js</span><button class="copy">copiar</button></div>
+<pre class="code">export const PORTRAIT_TAN_HALF_VFOV = Math.tan((33 * Math.PI) / 180);
+
+// Distancia mínima para encuadrar al guía de pies a cabeza apuntando al centro del póster.
+export function recommendedViewDistanceM(stop, { tanHalfVFov = PORTRAIT_TAN_HALF_VFOV, marginM = 0.1 } = {}) {
+  if (stop?.posterBottomHeightM == null || !(stop.posterWidthM &gt; 0)) return null;
+  const aspect = stop.posterAspect &gt; 0 ? stop.posterAspect : 1;
+  const centreY = stop.posterBottomHeightM + (stop.posterWidthM * aspect) / 2;
+  const feetY = stop.model?.position?.[1] ?? 0;
+  const headY = feetY + (stop.model?.heightM ?? 0);
+  const below = centreY - feetY + marginM;
+  const above = headY - centreY + marginM;
+  return Math.max(below, above, 0) / tanHalfVFov;
+}
+
+// MindAR deja la cámara en el origen: la posición del root ES el vector cámara→póster.
+export function posterDistanceM(position, scale) {
+  if (!(scale &gt; 0)) return null;
+  return Math.hypot(position.x, position.y, position.z) / scale;
+}</pre></div></div>
+      <div class="tabpane" data-pane="t6"><div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>stops.json (extracto)</span><button class="copy">copiar</button></div>
+<pre class="code">{
+  "targets": "stops/targets.mind",
+  "tracking": { "filterMinCF": 0.0001, "filterBeta": 0.001, "warmupTolerance": 5, "missTolerance": 10 },
+  "stops": [{
+    "id": "acecom", "name": "ACECOM", "targetIndex": 0,
+    "targetImage": "stops/acecom/target.png", "mount": "wall",
+    "posterWidthM": 0.812, "posterBottomHeightM": 1.0,
+    "model": {
+      "src": "models/makima/makima.glb", "heightM": 1.6,
+      "position": [0.45, 0, 0.05], "faceCamera": true, "hideNodes": ["base"]
+    },
+    "dialog": [
+      { "text": "¡Hola, mundo! Bienvenido a ACECOM, la Asociación Científica Especializada en Computación." },
+      { "text": "Si amas programar e innovar, ¡este es tu equipo!", "gesture": "jump" }
+    ]
+  }]
+}</pre></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · ESTABILIZACIÓN -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Código · Estabilización</div>
+  <h2 class="reveal" style="--i:1">Zona muerta + <span class="grad">lerp / slerp</span> independiente del frame rate</h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2">
+      <div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/pose-stabilizer.js</span><button class="copy">copiar</button></div>
+<pre class="code">// α calibrado a 30 FPS → mismo suavizado a 24, 60 o 120 FPS
+function stepAlpha(baseAlpha, dt) {
+  const clamped = Math.min(Math.max(dt || 1 / 30, 1 / 240), 0.25);
+  return 1 - Math.pow(1 - baseAlpha, clamped * 30);
+}
+
+export function createPoseStabilizer({
+  posDeadzoneM = 0.004,                    // ignora saltos &lt; 4 mm
+  rotDeadzoneRad = (1.0 * Math.PI) / 180,  // y giros &lt; 1°
+  scaleDeadzoneRel = 0.015,
+  lerpAlpha = 0.22, slerpAlpha = 0.22,
+} = {}) { /* … */
+  update(pos, quat, scale, dt) {
+    // La matriz "perdida" de MindAR (escala 0, NaN) envenenaría el estado: se descarta.
+    if (!usable) return last;
+    if (dist(pos, targetPos) &gt; posDeadzoneM) targetPos = pos;
+    if (quatAngle(quat, targetQuat) &gt; rotDeadzoneRad) targetQuat = quat;
+    curPos  = vecLerp(curPos, targetPos, stepAlpha(lerpAlpha, dt));
+    curQuat = quatSlerp(curQuat, targetQuat, stepAlpha(slerpAlpha, dt));
+    return { position: curPos, quaternion: curQuat, scale: curScale };
+  }
+}</pre></div>
+    </div>
+    <div class="col reveal" style="--i:3">
+      <canvas id="stabCanvas" width="640" height="330"></canvas>
+      <div class="stat">
+        <div style="color:var(--before)">Pose cruda (RMS)<b id="rmsRaw">—</b></div>
+        <div style="color:var(--after)">Estabilizada (RMS)<b id="rmsStab">—</b></div>
+        <div>Reducción<b id="rmsRed" style="color:var(--lime)">—</b></div>
+      </div>
+      <div class="row" style="flex:none;gap:1rem">
+        <label class="sl" style="flex:1">Ruido del tracker: <span id="noiseV">6 mm</span><input type="range" id="noise" min="0" max="16" value="6"></label>
+        <label class="sl" style="flex:1">Zona muerta: <span id="dzV">4 mm</span><input type="range" id="dz" min="0" max="12" value="4"></label>
+      </div>
+      <div class="btns"><button class="btn" id="moveBtn">↔ Mover la mano</button><button class="btn on" id="stabToggle">Estabilizador ON</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · GIROSCOPIO + GRAVEDAD -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Código · Sensores</div>
+  <h2 class="reveal" style="--i:1">Siempre de pie y pegada al póster: <span class="grad">gravedad + giroscopio</span></h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2">
+      <div class="tabs" data-tabs="t8"><button class="on">gravity.js</button><button>ar-stop.js · marco del cuarto</button></div>
+      <div class="tabpane on" data-pane="t8"><div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/gravity.js</span><button class="copy">copiar</button></div>
+<pre class="code">// "Arriba" del mundo en coordenadas del dispositivo, desde beta/gamma (grados).
+// Orden W3C Z(alpha)·X(beta)·Y(gamma); up_device = Rᵀ · (0, 0, 1).
+export function upInDevice(betaDeg, gammaDeg) {
+  const b = betaDeg * DEG;
+  const g = gammaDeg * DEG;
+  return [-Math.sin(g) * Math.cos(b), Math.sin(b), Math.cos(g) * Math.cos(b)];
+}
+
+// Dispositivo → pantalla según screen.orientation.angle
+export function deviceToScreen([x, y, z], screenAngleDeg = 0) {
+  const a = screenAngleDeg * DEG, c = Math.cos(a), s = Math.sin(a);
+  return [x * c - y * s, x * s + y * c, z];
+}
+
+// alignUpright(): base ortonormal (derecha horizontal, arriba real, normal del muro)
+outH.set(0, 0, 1).addScaledVector(upLocal, -upLocal.z); // normal sin su parte vertical
+rightH.crossVectors(upLocal, outH);
+basis.makeBasis(rightH, upLocal, outH);
+upright.quaternion.setFromRotationMatrix(basis);</pre></div></div>
+      <div class="tabpane" data-pane="t8"><div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/ar-stop.js</span><button class="copy">copiar</button></div>
+<pre class="code">// El tracker da la pose del póster ~15 veces/s RELATIVA a la cámara: cambia en
+// cuanto el teléfono gira. Pasándola al marco del cuarto (con la orientación del
+// teléfono en el instante del frame) casi no cambia → se puede suavizar fuerte sin lag.
+if (useWorld) {
+  qMeasured.fromArray(gravity.orientationAt(measuredAtMs - cameraLatencyMs));
+  rawPos.applyQuaternion(qMeasured);
+  rawQuat.premultiply(qMeasured);
+  worldPose = worldFilter.update(rawPos, rawQuat, rawScale, measuredAtMs / 1000);
+  next = poseStabilizer.update(worldPose.position, worldPose.quaternion, worldPose.scale, dt);
+}
+// …y de vuelta al marco de la cámara con la orientación del frame EN PANTALLA
+// (el video llega ~40 ms tarde; usar "ahora" adelantaría al guía respecto a la imagen).
+qNowInv.fromArray(gravity.orientationAt(performance.now() - cameraLatencyMs)).invert();
+stabilizedRoot.position.applyQuaternion(qNowInv);
+stabilizedRoot.quaternion.premultiply(qNowInv);
+alignUpright();</pre></div></div>
+    </div>
+    <div class="col reveal" style="--i:3;flex:.75">
+      <div class="card" style="flex:1;display:flex;flex-direction:column;gap:.8rem">
+        <h3>Prueba: inclina el "teléfono"</h3>
+        <div style="flex:1;display:grid;place-items:center">
+          <div class="phone" id="phone"><div class="screen"><div class="uparrow" id="upArrow"></div>
+            <div class="mini" id="mini"><svg viewBox="0 0 34 90"><circle cx="17" cy="10" r="8" fill="#9b8cff"/><path d="M7 22 Q17 17 27 22 L29 58 L5 58Z" fill="#2ee6d6"/><rect x="9" y="58" width="6" height="30" rx="3" fill="#9b8cff"/><rect x="19" y="58" width="6" height="30" rx="3" fill="#9b8cff"/></svg></div></div></div>
+        </div>
+        <label class="sl">γ (rotación lateral): <span id="gV">0°</span><input type="range" id="gam" min="-60" max="60" value="0"></label>
+        <label class="sl">β (inclinación): <span id="bV">80°</span><input type="range" id="bet" min="20" max="110" value="80"></label>
+        <div class="btns"><button class="btn on" id="gravToggle">Gravedad ON</button></div>
+        <div class="formula" id="upOut" style="margin:0">up = (0.00, 0.98, 0.17)</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · PROCESAMIENTO DE IMAGEN -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Código · Procesamiento de imagen</div>
+  <h2 class="reveal" style="--i:1">Ver el póster <span class="grad">más lejos y con poca luz</span></h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2;flex:.9">
+      <div class="dp-frame" id="dpFrame"><div class="tiny" style="background-image:url(../static/stops/greic/target.png)"></div><div class="dp-box" id="dpBox"><span class="dp-label" id="dpLabel">frame par · completo</span></div></div>
+      <ul class="clean" style="margin-top:.9rem">
+        <li><b>Dual-pass:</b> mientras escanea alterna el frame completo y un recorte central del 50 % a resolución nativa (1080p) → el póster lejano ocupa el doble de píxeles.</li>
+        <li><b>Unsharp mask 3×3</b> en GPU para reforzar bordes (features).</li>
+        <li><b>Auto-niveles</b> con percentiles p1/p99 de una miniatura 64×36 cada 10 frames; en baja luz estira el rango (ganancia ≤ 8×) y quita ruido.</li>
+        <li>El filtro solo lo ve MindAR: el usuario sigue viendo la cámara a color.</li>
+      </ul>
+    </div>
+    <div class="col reveal" style="--i:3">
+      <div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/frame-filter.js</span><button class="copy">copiar</button></div>
+<pre class="code">export function computeLevels(lumas) {
+  const hist = new Uint32Array(256);
+  for (let i = 0; i &lt; n; i++) { hist[lumas[i] &amp; 255] += 1; /* … */ }
+  // percentiles 1 % y 99 % del histograma
+  const lowTarget = Math.floor(n * 0.01), highTarget = Math.floor(n * 0.99);
+  /* … recorrido acumulado → p1, p99 … */
+  const hi = p99 / 255;
+  if (hi &gt;= 0.65) return { lo: 0, gain: 1, mean, clipped };   // luz normal: sin shader
+  const lo = Math.min(p1 / 255, hi * 0.5);
+  const gain = Math.min(MAX_GAIN, Math.max(1, 1 / Math.max(hi - lo, 1 / 255)));
+  return { lo, gain, mean, clipped };
+}
+
+// GLSL (extracto): crop UV del dual-pass + niveles + unsharp
+vec2 uv = u_uvRect.xy + v_uv * u_uvRect.zw;   // [0,0,1,1] ó [.25,.25,.5,.5]
+vec3 c = texture2D(u_tex, uv).rgb;
+vec3 blur = gauss3x3(u_tex, uv, u_texel);
+c += u_unsharp * (c - blur);                  // realce de bordes
+c = clamp((c - u_lo) * u_gain, 0.0, 1.0);     // estiramiento de niveles</pre></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · ANIMACIONES -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Código · Animaciones</div>
+  <h2 class="reveal" style="--i:1">Animación procedural <span class="grad">sin esqueleto</span></h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2">
+      <div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/actions.js</span><button class="copy">copiar</button></div>
+<pre class="code">const smooth = (a, b, x) =&gt; {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);                      // smoothstep
+};
+
+export function pose(name, t, elapsed, heightM, { talking = false } = {}) {
+  const p = {
+    y: 0,
+    squash: 1 + 0.015 * Math.sin((TAU * elapsed) / 2.5),  // respiración
+    bow: 0,
+    sway: 0.03 * Math.sin((TAU * elapsed) / 4),           // balanceo
+  };
+  if (talking &amp;&amp; !name) {                                 // "habla": rebote + balanceo vivo
+    p.squash += 0.012 * Math.abs(Math.sin(TAU * 2.2 * elapsed));
+    p.sway += 0.02 * Math.sin((TAU * elapsed) / 1.3);
+  }
+  if (name === 'greet') p.bow = 0.45 * (smooth(0, 0.4, t) - smooth(0.8, 1.4, t));
+  else if (name === 'jump') {
+    const air = (t - 0.15) / 0.6;
+    if (air &gt; 0 &amp;&amp; air &lt; 1) {
+      p.y = 0.2 * heightM * 4 * air * (1 - air);        // parábola
+      p.squash = 1 + 0.08 * (1 - air);                   // stretch al despegar
+    } else p.squash = t &lt;= 0.15 ? 1 - 0.15 * smooth(0, 0.15, t)   // agacharse
+                               : 0.88 + 0.12 * smooth(0.75, 0.9, t); // aterrizar
+  }
+  return p;
+}
+// render loop: volumen constante
+motion.scale.set(1 / Math.sqrt(p.squash), p.squash, 1 / Math.sqrt(p.squash));
+pitchPivot.rotation.set(pitch + p.bow, 0, p.sway);</pre></div>
+    </div>
+    <div class="col reveal" style="--i:3;flex:.8">
+      <div class="stage3d" id="animStage">
+        <div class="wall-poster svg-fallback" style="background-image:url(../static/stops/astronomia/target.png)"></div>
+        <div class="ground svg-fallback"></div>
+        <div class="absolute top-2 right-3 z-10 font-mono text-[11px] text-ink-3 pointer-events-none">three.js · arrastra para orbitar</div>
+        <div id="fig" class="svg-fallback"><svg viewBox="0 0 60 150">
+          <ellipse id="shadow" cx="30" cy="148" rx="20" ry="3" fill="#000" opacity=".5"/>
+          <g id="legs"><rect x="17" y="92" width="9" height="56" rx="4.5" fill="#7b74c9"/><rect x="34" y="92" width="9" height="56" rx="4.5" fill="#7b74c9"/></g>
+          <g id="upper"><path d="M14 44 Q30 36 46 44 L50 96 L10 96 Z" fill="#2ee6d6"/><circle cx="30" cy="22" r="14" fill="#9b8cff"/><circle cx="25" cy="21" r="1.8" fill="#070b1a"/><circle cx="35" cy="21" r="1.8" fill="#070b1a"/><path id="mouth" d="M26 28 Q30 31 34 28" stroke="#070b1a" stroke-width="1.6" fill="none"/></g>
+        </svg></div>
+      </div>
+      <div class="btns"><button class="btn on" data-anim="">Idle</button><button class="btn" data-anim="greet">Saludar (bow)</button><button class="btn" data-anim="jump">Saltar</button><button class="btn" data-anim="talk">Hablando</button></div>
+      <div class="flex items-center gap-2 text-xs font-mono text-ink-3">Modelo:
+        <button class="btn on" data-model="makima">makima.glb</button><button class="btn" data-model="mikasa">mikasa.glb</button><button class="btn" data-model="misa">misa.glb</button></div>
+      <div class="stat"><div>squash<b id="aSq">1.000</b></div><div>bow (rad)<b id="aBow">0.000</b></div><div>sway (rad)<b id="aSway">0.000</b></div><div>y (m)<b id="aY">0.000</b></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · AUDIO + TEXTO -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Código · Audio y subtítulos</div>
+  <h2 class="reveal" style="--i:1">Diálogo por parada: <span class="grad">voz ElevenLabs + texto</span></h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2">
+      <div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/dialog.js</span><button class="copy">copiar</button></div>
+<pre class="code">// Un clip por línea: static/stops/&lt;id&gt;/audio/dialog-NN.mp3
+export const dialogAudioPath = (stopId, index) =&gt;
+  `stops/${stopId}/audio/dialog-${String(index + 1).padStart(2, '0')}.mp3`;
+// Si el clip falta o el navegador bloquea el autoplay: subtítulo por tiempo de lectura
+export const fallbackDurationMs = (text) =&gt; Math.max(1500, 400 + text.length * 60);
+
+// estados: idle · playing · paused · stopped · done
+export function createDialogPlayer({ lines, audioSrc, onLine, onEnd, restartAfterMs = 8000 }) {
+  /* playLine(i): onLine(lines[i]) → audio.play(); precarga el clip i+1
+     'ended' → advance();  pausado &gt; 8 s → resume() repite la línea */
+}
+
+// MindAR pierde el póster unos frames todo el tiempo: pausar en cada uno cortaría la voz.
+export function createLossDebounce(graceMs = 700) {
+  let lostSinceMs = null;
+  return { update(visible, nowMs) {
+    if (visible) { lostSinceMs = null; return 'visible'; }
+    if (lostSinceMs === null) lostSinceMs = nowMs;
+    return nowMs - lostSinceMs &gt;= graceMs ? 'lost' : 'grace';
+  } };
+}
+
+// ar-stop.js: entrada (reverencia silenciosa) → luego empieza el diálogo
+playEntrance().then(() =&gt; { player.start(); showDialog(player); });</pre></div>
+    </div>
+    <div class="col reveal" style="--i:3;flex:.9">
+      <div class="states" id="dlgStates"><span data-s="idle" class="on">idle</span><span data-s="playing">playing</span><span data-s="grace">grace (700 ms)</span><span data-s="paused">paused</span><span data-s="done">done</span></div>
+      <div class="stage3d" style="min-height:150px;flex:none;height:150px">
+        <div class="wall-poster" style="background-image:url(../static/stops/acecom/target.png);left:6%;top:10%;width:18%"></div>
+        <div class="subs" id="dlgSubs"></div>
+      </div>
+      <div class="lines" id="dlgLines"></div>
+      <div class="btns">
+        <button class="btn" id="dlgStart">▶ Detectar póster</button>
+        <button class="btn" id="dlgLose">👁 Perder póster</button>
+        <button class="btn" id="dlgSkip">⏭ Siguiente</button>
+        <button class="btn on" id="dlgAudio">🔊 Audio real</button>
+      </div>
+      <p class="muted" style="font-size:.75rem">32 clips MP3 (4–5 por parada) cortados en las pausas con marcas de tiempo de Whisper. El audio real se carga desde <code class="i">../static/stops/acecom/audio/</code>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 12 · RENDIMIENTO -->
+<section class="slide" data-sec="Código">
+  <div class="kicker reveal">Código · Rendimiento</div>
+  <h2 class="reveal" style="--i:1">Menos trabajo por segundo, <span class="grad">misma fluidez</span></h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2">
+      <div class="code-wrap" style="flex:1"><div class="code-head"><i></i><i></i><i></i><span>static/js/ar-stop.js</span><button class="copy">copiar</button></div>
+<pre class="code">// Tope de densidad de píxeles: en pantallas 3× se renderizaban 9× píxeles
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+
+// Render a 30 FPS; tracking (detect/match de MindAR) acotado a ~15 Hz
+const renderThrottle = createFrameThrottle(30);
+const paceTracking = () =&gt; { /* procesa un frame de cámara cada 66.7 ms */ };
+
+renderer.setAnimationLoop(() =&gt; {
+  if (!renderThrottle.shouldRender(performance.now())) return;
+  if (!visible &amp;&amp; !isMock &amp;&amp; !captureState.isCaptured()) {
+    if (!cleared) { renderer.clear(); cleared = true; }  // escaneando: 0 renders/s
+    return;
+  }
+  /* estabilizador → gravedad → poses → renderer.render(scene, camera) */
+});
+
+// Audio de fondo por HTTP Range: se pide el MP3 por trozos (Flask responde 206)</pre></div>
+    </div>
+    <div class="col reveal" style="--i:3;flex:.8">
+      <div class="card" style="flex:1">
+        <h3>¿Dónde se gasta el tiempo? <span class="muted" style="font-weight:400;font-size:.8rem">(ms de CPU+GPU por segundo)</span></h3>
+        <div class="legend" style="margin:.5rem 0 1rem"><span><i style="background:var(--before)"></i>Antes</span><span><i style="background:var(--after)"></i>Después</span></div>
+        <div id="perfStack"></div>
+        <p class="muted" style="font-size:.76rem;margin-top:1rem">Medido con <code class="i">tools/bench/perf.html</code> (Chromium, Intel Iris Xe), 4 s estacionario con ruido + 1.5 s sin póster.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 · RESULTADOS: ESTABILIDAD Y RENDIMIENTO -->
+<section class="slide" data-sec="Resultados">
+  <div class="kicker reveal">Resultados · 1 / 3</div>
+  <h2 class="reveal" style="--i:1">Estabilidad y rendimiento: <span class="grad">antes vs después</span></h2>
+  <div class="reveal" style="--i:2;display:flex;justify-content:space-between;align-items:center;margin-bottom:.8rem">
+    <div class="legend"><span><i style="background:var(--before)"></i>Antes (demo original)</span><span><i style="background:var(--after)"></i>Después</span></div>
+    <button class="btn" data-table="perfTable">Ver tabla</button>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 reveal" style="--i:3" id="perfCharts"></div>
+  <div class="card hidden" id="perfTable" style="margin-top:1rem"></div>
+</section>
+
+<!-- 14 · RESULTADOS: DETECCIÓN -->
+<section class="slide" data-sec="Resultados">
+  <div class="kicker reveal">Resultados · 2 / 3</div>
+  <h2 class="reveal" style="--i:1">Detección: <span class="grad">+60 % de alcance</span> y robusta a luz y oclusión</h2>
+  <div class="row">
+    <div class="col reveal" style="--i:2">
+      <div class="card" style="flex:1">
+        <h3>Detecciones de 10 según la distancia (póster A3)</h3>
+        <div class="legend" style="margin:.4rem 0 1.6rem"><span><i style="background:var(--before)"></i>720p original</span><span><i style="background:var(--after)"></i>Dual-pass 1080p + unsharp</span></div>
+        <div class="vchart" id="distChart"></div>
+        <div class="vlabels" id="distLabels"></div>
+        <p class="muted" style="font-size:.76rem;margin-top:.8rem">Distancia máxima fiable (≥ 80 %): <b style="color:var(--ink)">2.80 m → 4.48 m</b>. Benchmark sintético, 10 semillas por caso.</p>
+      </div>
+    </div>
+    <div class="col reveal" style="--i:3">
+      <div class="card" style="flex:1">
+        <h3>Casos difíciles (detecciones de 10)</h3>
+        <div class="legend" style="margin:.4rem 0 1.6rem"><span><i style="background:var(--before)"></i>Original (1 target, sin filtro)</span><span><i style="background:var(--after)"></i>Nuevo (5 regiones + filtro)</span></div>
+        <div class="vchart" id="hardChart"></div>
+        <div class="vlabels" id="hardLabels"></div>
+        <p class="muted" style="font-size:.76rem;margin-top:.8rem">Baja luz = imagen ×0.06 con ruido σ3; reflejo local r = 60 px; oclusión del 70 % del póster.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 · RESULTADOS: EN SITIO -->
+<section class="slide" data-sec="Resultados">
+  <div class="kicker reveal">Resultados · 3 / 3</div>
+  <h2 class="reveal" style="--i:1">En la facultad: <span class="grad">7 paradas calibradas</span></h2>
+  <div class="grid grid-cols-4 lg:grid-cols-7 gap-3 mt-2 reveal" style="--i:2" id="gallery"></div>
+  <div class="grid grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_1fr] gap-4 mt-4 reveal" style="--i:3">
+    <div class="card p-4" id="pInfo"><h3>Pasa el cursor sobre un póster</h3><p>Ancho impreso, altura del borde y distancia recomendada para ver al guía entero.</p></div>
+    <div class="card p-4"><div class="grad text-4xl font-extrabold leading-none" data-count="7">0</div><div class="text-xs text-ink-3 mt-2">pósters reconocidos por un solo escáner, sin QR</div></div>
+    <div class="card p-4"><div class="grad text-4xl font-extrabold leading-none" data-count="32">0</div><div class="text-xs text-ink-3 mt-2">clips de voz en español con subtítulos</div></div>
+    <div class="card p-4"><div class="grad text-4xl font-extrabold leading-none" data-count="62">0</div><div class="text-xs text-ink-3 mt-2">tests unitarios en verde (9 módulos puros)</div></div>
+  </div>
+</section>
+
+<!-- 16 · CIERRE -->
+<section class="slide cover" data-sec="Cierre">
+  <div class="kicker reveal">Conclusiones</div>
+  <h2 class="reveal" style="--i:1;font-size:clamp(2rem,4.4vw,3.8rem)">Lo que logramos <span class="grad">y lo que sigue</span></h2>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-4">
+    <div class="card reveal" style="--i:2">
+      <ul class="clean todo">
+        <li><span class="check ok">✓</span><p>Reconocimiento del póster mismo (multi-target), sin depender de QR.</p></li>
+        <li><span class="check ok">✓</span><p>Guía a tamaño real, de pie sobre el suelo y vertical gracias al sensor de gravedad.</p></li>
+        <li><span class="check ok">✓</span><p>Temblor de rotación −96.5 %, carga del cliente 4.1× menor.</p></li>
+        <li><span class="check ok">✓</span><p>Diálogo con voz, subtítulos, pausa al perder el póster y animaciones procedurales.</p></li>
+      </ul>
+    </div>
+    <div class="card reveal" style="--i:3">
+      <ul class="clean todo">
+        <li><span class="check"></span><p>Animación de entrada real (hoy: reverencia de marcador de posición).</p></li>
+        <li><span class="check"></span><p>Modelo con esqueleto y proporciones humanas por asociación.</p></li>
+        <li><span class="check"></span><p>Medir el alcance real de los pósters A4 con <code class="i">/range-test</code>.</p></li>
+      </ul>
+    </div>
+  </div>
+  <p class="reveal" style="--i:4;margin-top:2rem;font-size:1.3rem">¡Gracias! <span class="muted">· ¿Preguntas?</span></p>
+</section>
+
+</main>
+
+<nav class="nav"><button class="arrow" id="prev" aria-label="Anterior">←</button><div class="dots" id="dots"></div><span class="counter" id="counter">1 / 16</span><button class="arrow" id="next" aria-label="Siguiente">→</button></nav>
+<div class="hint">← → · espacio · F pantalla completa</div>
+
+<script>
+/* ================= navegación ================= */
+const slides=[...document.querySelectorAll('.slide')];
+const dots=document.getElementById('dots');
+let cur=0;
+const titles=slides.map(s=>(s.querySelector('h1,h2')?.textContent||'').trim().slice(0,40));
+slides.forEach((s,i)=>{const b=document.createElement('button');b.dataset.t=`${i+1}. ${titles[i]}`;b.onclick=()=>go(i);dots.appendChild(b)});
+const hooks={};window.getCur=()=>cur;
+function go(i){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,k)=>{s.classList.toggle('active',k===i);s.classList.toggle('past',k<i)});
+  [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i));
+  cur=i;
+  document.getElementById('counter').textContent=`${i+1} / ${slides.length}`;
+  document.getElementById('progress').style.width=`${(i+1)/slides.length*100}%`;
+  document.getElementById('chip').innerHTML=`<b>${String(i+1).padStart(2,'0')}</b> · ${slides[i].dataset.sec}`;
+  history.replaceState(null,'','#'+(i+1));
+  (hooks[i]||[]).forEach(f=>f());
+  revealIn(slides[i]);
+}
+/* Entrada escalonada de cada diapositiva con anime.js (sin anime.js: todo visible). */
+const HAS_ANIME=typeof anime!=='undefined'&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(!HAS_ANIME)document.documentElement.classList.add('no-anime');
+function revealIn(scope,sel='.reveal'){
+  if(!HAS_ANIME)return;
+  const els=[...scope.querySelectorAll(sel)];
+  anime.remove(els);
+  anime.set(els,{opacity:0,translateY:26,scale:.98});
+  anime({targets:els,opacity:[0,1],translateY:[26,0],scale:[.98,1],duration:900,easing:'easeOutExpo',delay:anime.stagger(95,{start:180})});
+}
+const on=(i,f)=>(hooks[i]=hooks[i]||[]).push(f);
+document.getElementById('prev').onclick=()=>go(cur-1);
+document.getElementById('next').onclick=()=>go(cur+1);
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();go(cur+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+  if(e.key==='Home')go(0);if(e.key==='End')go(slides.length-1);
+  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
+});
+let tx=null;addEventListener('touchstart',e=>tx=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{if(tx==null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>60)go(cur+(d<0?1:-1));tx=null});
+
+/* ================= resaltado de código ================= */
+const KW=new Set('const let var function return if else for of in new export import from async await true false null undefined typeof this while break continue'.split(' '));
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+document.querySelectorAll('pre.code').forEach(pre=>{
+  const src=pre.textContent;
+  const re=/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|('(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)(?=\s*\()|([A-Za-z_$][\w$]*)|([=&|<>!+\-*/?:]+)/g;
+  let out='',last=0,m;
+  while((m=re.exec(src))){
+    out+=esc(src.slice(last,m.index));last=re.lastIndex;
+    const t=esc(m[0]);
+    if(m[1])out+=`<span class="tok-c">${t}</span>`;
+    else if(m[2])out+=`<span class="tok-s">${t}</span>`;
+    else if(m[3])out+=`<span class="tok-n">${t}</span>`;
+    else if(m[4])out+=KW.has(m[4])?`<span class="tok-k">${t}</span>`:`<span class="tok-f">${t}</span>`;
+    else if(m[5])out+=KW.has(m[5])?`<span class="tok-k">${t}</span>`:t;
+    else out+=`<span class="tok-p">${t}</span>`;
+  }
+  pre.innerHTML=out+esc(src.slice(last));
+});
+document.querySelectorAll('.copy').forEach(b=>b.onclick=()=>{
+  navigator.clipboard?.writeText(b.closest('.code-wrap').querySelector('pre').textContent);
+  b.textContent='¡copiado!';setTimeout(()=>b.textContent='copiar',1200);
+});
+document.querySelectorAll('[data-tabs]').forEach(t=>{
+  const name=t.dataset.tabs,btns=[...t.children],panes=[...document.querySelectorAll(`[data-pane="${name}"]`)];
+  btns.forEach((b,i)=>b.onclick=()=>{btns.forEach((x,k)=>x.classList.toggle('on',k===i));panes.forEach((p,k)=>p.classList.toggle('on',k===i))});
+});
+
+/* ================= tooltip ================= */
+const tip=document.getElementById('tip');
+document.addEventListener('mousemove',e=>{
+  const el=e.target.closest('[data-tip]');
+  if(!el){tip.style.opacity=0;return}
+  tip.innerHTML=el.dataset.tip;tip.style.opacity=1;
+  tip.style.left=Math.min(innerWidth-250,e.clientX+14)+'px';tip.style.top=(e.clientY+14)+'px';
+});
+
+/* ================= teoría: puntos característicos ================= */
+(()=>{const d=document.getElementById('featDemo');
+  for(let i=0;i<26;i++){const p=document.createElement('i');p.style.left=(8+Math.random()*84)+'%';p.style.top=(8+Math.random()*84)+'%';p.style.animationDelay=(Math.random()*2.8)+'s';d.appendChild(p)}})();
+
+/* ================= antes / después ================= */
+const BA=[
+  ['ar-stop.js','95 líneas','1 201 líneas','Un archivo de 95 líneas → 15 módulos JS'],
+  ['Pósters','1 · A4','7 · A1/A2','Un póster de 21 cm → 7 asociaciones calibradas en sitio'],
+  ['Escaneo','1 target','multi-target','Un .mind por parada → un solo targets.mind sin QR'],
+  ['Filtro de pose','β = 10','3 etapas','One-Euro de MindAR → One-Euro en marco del cuarto + zona muerta + slerp'],
+  ['Orientación','póster','gravedad + giro','La inclinación venía del póster; ahora del sensor del teléfono'],
+  ['Voz','—','32 clips','Sin audio → diálogo ElevenLabs en español con subtítulos'],
+  ['Animación','estática','procedural','Respirar, balanceo, hablar, reverencia y salto'],
+  ['Tests','0','62','9 suites con node --test, todas en verde'],
+];
+const baGrid=document.getElementById('baGrid');
+function renderBA(v){
+  baGrid.innerHTML=BA.map((r,i)=>`<div class="card metric hover flip reveal" style="--i:${i+3}"><div class="big ${v?'grad':''}" style="${v?'':'color:var(--before)'}">${r[v+1]}</div><div class="lbl">${r[0]}</div><div class="det">${v?r[3]:'Demo original'}</div></div>`).join('');
+  const sw=document.getElementById('baSwitch'),btn=sw.querySelector(`[data-v="${v}"]`),k=sw.querySelector('.knob');
+  sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===btn));
+  k.style.left=btn.offsetLeft+'px';k.style.width=btn.offsetWidth+'px';
+}
+document.querySelectorAll('#baSwitch button').forEach(b=>b.onclick=()=>{
+  renderBA(+b.dataset.v);
+  if(HAS_ANIME)anime({targets:'#baGrid .metric',opacity:[0,1],rotateX:[-80,0],translateY:[14,0],duration:700,easing:'easeOutBack',delay:anime.stagger(60,{grid:[4,2],from:'center'})});
+});
+on(3,()=>renderBA(1));renderBA(1);
+
+/* ================= pipeline ================= */
+const ST=[
+  ['📷','Cámara','camera.js','30 fps','Pide 1920×1080 ideal (degrada limpio si el teléfono no puede), con linterna y compensación de exposición opcionales. En <code class="i">?mock</code> se alimenta la imagen del póster en vez de la cámara para probar en escritorio.'],
+  ['🎛','Filtro GPU','frame-filter.js','15 Hz','Se inyecta en <code class="i">inputLoader.loadInput</code> de MindAR: dual-pass (completo / recorte 50 %), unsharp 3×3 y auto-niveles en baja luz. Si hay luz normal el shader se salta.'],
+  ['🎯','MindAR','targets.mind','15 Hz','Detecta cuál de los 7 pósters se ve y lo sigue. <code class="i">warmupTolerance 5</code> evita falsos positivos; <code class="i">missTolerance 10</code> tolera pérdidas cortas. Entrega la matriz del anchor.'],
+  ['🧘','Estabilizador','pose-stabilizer.js','30 fps','La pose pasa al marco del cuarto con la orientación del giroscopio del instante del frame, se filtra con One-Euro, luego zona muerta (4 mm / 1°) + lerp/slerp, y se devuelve al marco de la cámara.'],
+  ['🧭','Gravedad','gravity.js','60 Hz','El "arriba" sale del sensor, no del póster: un póster curvo o un ángulo rasante ya no inclinan a la guía. <code class="i">faceCamera</code> la gira alrededor de la vertical real para mirar al visitante.'],
+  ['🎬','Animación + render','actions.js · three.js','30 fps','Pose procedural (respirar, hablar, reverencia, salto) aplicada al grupo del modelo; render limitado a 30 fps, DPR ≤ 1.5 y 0 renders mientras se escanea sin póster.'],
+  ['💬','Diálogo','dialog.js','eventos','Tras la entrada empieza el diálogo: un MP3 por línea con su subtítulo. Se pausa si el póster se pierde más de 700 ms y repite la línea si la pausa superó 8 s.'],
+];
+const pipe=document.getElementById('pipe'),info=document.getElementById('stageInfo');
+pipe.innerHTML=ST.map((s,i)=>(i?'<div class="link" style="animation-delay:'+i*.2+'s"></div>':'')+`<div class="stage" data-i="${i}"><div class="ic">${s[0]}</div><div class="nm">${s[1]}</div><div class="fl">${s[2]}</div><div class="hz">${s[3]}</div></div>`).join('');
+function showStage(i){pipe.querySelectorAll('.stage').forEach(s=>s.classList.toggle('on',+s.dataset.i===i));
+  info.innerHTML=`<div class="kicker">${String(i+1).padStart(2,'0')} · ${ST[i][2]}</div><h3 style="margin-top:.7rem;font-size:1.4rem">${ST[i][0]} ${ST[i][1]}</h3><p style="margin-top:.4rem;max-width:90ch">${ST[i][4]}</p>`;}
+pipe.querySelectorAll('.stage').forEach(s=>s.onclick=()=>{showStage(+s.dataset.i);clearInterval(autoPipe)});
+let autoPipe=null,pIdx=0;showStage(0);
+on(4,()=>{clearInterval(autoPipe);pIdx=0;showStage(0);autoPipe=setInterval(()=>{if(cur!==4)return clearInterval(autoPipe);pIdx=(pIdx+1)%ST.length;showStage(pIdx)},3800)});
+
+/* ================= demo estabilizador ================= */
+(()=>{
+  const cv=document.getElementById('stabCanvas'),ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height,PX=6; // px por mm
+  let noise=6,dz=4,stabOn=true,target={x:0,y:0},truth={x:0,y:0};
+  let tgt=null,curp=null,raws=[],stabs=[],errR=[],errS=[];
+  const g=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+  document.getElementById('noise').oninput=e=>{noise=+e.target.value;document.getElementById('noiseV').textContent=noise+' mm'};
+  document.getElementById('dz').oninput=e=>{dz=+e.target.value;document.getElementById('dzV').textContent=dz+' mm'};
+  document.getElementById('moveBtn').onclick=()=>{target={x:(Math.random()*2-1)*30,y:(Math.random()*2-1)*14}};
+  const tb=document.getElementById('stabToggle');tb.onclick=()=>{stabOn=!stabOn;tb.classList.toggle('on',stabOn);tb.textContent='Estabilizador '+(stabOn?'ON':'OFF')};
+  let last=performance.now(),acc=0;
+  function step(now){
+    requestAnimationFrame(step);if(cur!==6)return;
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    truth.x+=(target.x-truth.x)*Math.min(1,dt*3);truth.y+=(target.y-truth.y)*Math.min(1,dt*3);
+    acc+=dt;
+    if(acc>=1/15){acc=0; // tracker a 15 Hz
+      const raw={x:truth.x+g()*noise,y:truth.y+g()*noise};
+      raws.push(raw);if(raws.length>40)raws.shift();
+      if(!tgt){tgt={...raw};curp={...raw}}
+      if(Math.hypot(raw.x-tgt.x,raw.y-tgt.y)>dz)tgt={...raw};
+      errR.push(Math.hypot(raw.x-truth.x,raw.y-truth.y)**2);if(errR.length>60)errR.shift();
+    }
+    if(curp){const a=1-Math.pow(1-.22,Math.min(Math.max(dt,1/240),.25)*30);
+      if(stabOn){curp.x+=(tgt.x-curp.x)*a;curp.y+=(tgt.y-curp.y)*a}else{const r=raws[raws.length-1];curp={...r}}
+      stabs.push({...curp});if(stabs.length>90)stabs.shift();
+      errS.push(Math.hypot(curp.x-truth.x,curp.y-truth.y)**2);if(errS.length>120)errS.shift();}
+    // dibujo
+    ctx.clearRect(0,0,W,H);
+    ctx.strokeStyle='rgba(111,121,163,.15)';ctx.lineWidth=1;
+    for(let x=0;x<W;x+=PX*5){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+    for(let y=0;y<H;y+=PX*5){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+    const P=p=>[W/2+p.x*PX,H/2+p.y*PX];
+    // verdad
+    const [tx,ty]=P(truth);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(tx,ty,dz*PX,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='11px monospace';ctx.fillText('zona muerta',tx+dz*PX+4,ty-4);
+    raws.forEach((r,i)=>{const [x,y]=P(r);ctx.fillStyle=`rgba(123,116,201,${.15+.85*i/raws.length})`;ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill()});
+    ctx.strokeStyle='#109fae';ctx.lineWidth=2.5;ctx.beginPath();stabs.forEach((s,i)=>{const [x,y]=P(s);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+    if(curp){const [x,y]=P(curp);ctx.fillStyle='#2ee6d6';ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fill();ctx.strokeStyle='#0a0f24';ctx.lineWidth=2;ctx.stroke()}
+    ctx.fillStyle='rgba(170,179,214,.8)';ctx.fillText('● cruda (15 Hz)',12,20);ctx.fillStyle='#2ee6d6';ctx.fillText('● estabilizada (60 fps)',12,36);ctx.fillStyle='rgba(170,179,214,.6)';ctx.fillText('1 cuadro = 5 mm',W-110,20);
+    const rms=a=>a.length?Math.sqrt(a.reduce((s,v)=>s+v,0)/a.length):0;
+    const r1=rms(errR),r2=rms(errS);
+    document.getElementById('rmsRaw').textContent=r1.toFixed(1)+' mm';
+    document.getElementById('rmsStab').textContent=r2.toFixed(1)+' mm';
+    document.getElementById('rmsRed').textContent=r1?'−'+Math.max(0,(1-r2/r1)*100).toFixed(0)+' %':'—';
+  }
+  requestAnimationFrame(step);
+})();
+
+/* ================= demo gravedad ================= */
+(()=>{
+  const gam=document.getElementById('gam'),bet=document.getElementById('bet'),phone=document.getElementById('phone'),mini=document.getElementById('mini'),arrow=document.getElementById('upArrow'),out=document.getElementById('upOut');
+  let grav=true;const gt=document.getElementById('gravToggle');gt.onclick=()=>{grav=!grav;gt.classList.toggle('on',grav);gt.textContent='Gravedad '+(grav?'ON':'OFF');upd()};
+  const D=Math.PI/180;
+  function upd(){
+    const g=+gam.value,b=+bet.value;document.getElementById('gV').textContent=g+'°';document.getElementById('bV').textContent=b+'°';
+    const up=[-Math.sin(g*D)*Math.cos(b*D),Math.sin(b*D),Math.cos(g*D)*Math.cos(b*D)];
+    out.textContent=`up = (${up.map(v=>v.toFixed(2)).join(', ')})`;
+    phone.style.transform=`rotate(${g}deg)`;
+    const ang=Math.atan2(up[0],up[1])/D; // ángulo del arriba real en la pantalla
+    arrow.style.transform=`rotate(${ang}deg)`;
+    // sin gravedad: el guía sigue la inclinación estimada del póster (con error) → gira con el teléfono
+    mini.style.transform=grav?`rotate(${ang}deg)`:`rotate(${-8}deg)`;
+  }
+  gam.oninput=upd;bet.oninput=upd;upd();
+})();
+
+/* ================= dual-pass ================= */
+(()=>{const box=document.getElementById('dpBox'),lab=document.getElementById('dpLabel');let odd=false;
+  setInterval(()=>{if(cur!==8)return;odd=!odd;
+    Object.assign(box.style,odd?{left:'25%',top:'25%',width:'50%',height:'50%'}:{left:'0%',top:'0%',width:'100%',height:'100%'});
+    lab.textContent=odd?'frame impar · recorte 50 % (2× píxeles)':'frame par · completo';},1100);
+  Object.assign(box.style,{left:'0%',top:'0%',width:'100%',height:'100%'});})();
+
+/* ================= demo animaciones ================= */
+(()=>{
+  const TAU=Math.PI*2,sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+  const DUR={greet:1.6,jump:.9};
+  function pose(name,t,el,h,talking){
+    const p={y:0,squash:1+.015*Math.sin(TAU*el/2.5),bow:0,sway:.03*Math.sin(TAU*el/4)};
+    if(talking&&!name){p.squash+=.012*Math.abs(Math.sin(TAU*2.2*el));p.sway+=.02*Math.sin(TAU*el/1.3)}
+    if(name==='greet')p.bow=.45*(sm(0,.4,t)-sm(.8,1.4,t));
+    else if(name==='jump'){const air=(t-.15)/.6;if(air>0&&air<1){p.y=.2*h*4*air*(1-air);p.squash=1+.08*(1-air)}else p.squash=t<=.15?1-.15*sm(0,.15,t):.88+.12*sm(.75,.9,t)}
+    return p;
+  }
+  const fig=document.getElementById('fig'),upper=document.getElementById('upper'),shadow=document.getElementById('shadow'),mouth=document.getElementById('mouth');
+  let action=null,t=0,talking=false,el=0,last=performance.now(),loop=null;
+  const btns=[...document.querySelectorAll('[data-anim]')];
+  btns.forEach(b=>b.onclick=()=>{const a=b.dataset.anim;
+    if(a==='talk'){talking=!talking;b.classList.toggle('on',talking);return}
+    if(a===''){action=null;talking=false;btns.forEach(x=>x.classList.toggle('on',x===b));return}
+    action=a;t=0;btns.forEach(x=>x.classList.toggle('on',x===b||(x.dataset.anim==='talk'&&talking)));});
+  function step(now){requestAnimationFrame(step);if(cur!==9)return;
+    const dt=Math.min(.05,(now-last)/1000);last=now;el+=dt;
+    if(action&&(t+=dt)>=DUR[action]){action=null;btns.forEach(x=>x.classList.toggle('on',x.dataset.anim===''||(x.dataset.anim==='talk'&&talking)))}
+    const p=pose(action,t,el,1.6,talking);window.currentPose=p;
+    const H=fig.clientHeight,px=H/1.6;
+    const side=1/Math.sqrt(p.squash);
+    fig.style.transform=`translateY(${-p.y*px}px) rotate(${p.sway*57.3}deg) scale(${side},${p.squash})`;
+    upper.setAttribute('transform',`rotate(${p.bow*57.3} 30 96)`);
+    shadow.setAttribute('rx',20*(1-p.y/0.5*0.5));shadow.setAttribute('opacity',.5-p.y*.6);
+    mouth.setAttribute('d',talking&&Math.sin(el*18)>0?'M26 27 Q30 33 34 27':'M26 28 Q30 31 34 28');
+    document.getElementById('aSq').textContent=p.squash.toFixed(3);document.getElementById('aBow').textContent=p.bow.toFixed(3);
+    document.getElementById('aSway').textContent=p.sway.toFixed(3);document.getElementById('aY').textContent=p.y.toFixed(3);
+  }
+  window.guidePose=pose;
+  requestAnimationFrame(step);
+})();
+
+/* ================= demo diálogo ================= */
+(()=>{
+  const LINES=['¡Hola, mundo! Bienvenido a ACECOM, la Asociación Científica Especializada en Computación.',
+    'Somos estudiantes, investigadores y profesionales apasionados por impulsar la investigación, la tecnología y el emprendimiento desde la UNI hacia la sociedad.',
+    'Desarrollamos proyectos profesionales reales, organizamos ponencias y talleres de primer nivel ¡y participamos en competencias!',
+    'Si amas programar e innovar, ¡este es tu equipo!'];
+  const linesEl=document.getElementById('dlgLines'),subs=document.getElementById('dlgSubs'),states=document.getElementById('dlgStates');
+  linesEl.innerHTML=LINES.map((l,i)=>`<div>${String(i+1).padStart(2,'0')} · ${l}</div>`).join('');
+  let state='idle',idx=-1,audio=null,timer=null,useAudio=true,typer=null,graceT=null,pausedAt=0,left=0,tStart=0;
+  const setState=s=>{state=s;states.querySelectorAll('span').forEach(x=>x.classList.toggle('on',x.dataset.s===s))};
+  const fallback=t=>Math.max(1500,400+t.length*60);
+  function type(text){clearInterval(typer);subs.textContent='';let k=0;typer=setInterval(()=>{subs.textContent=text.slice(0,++k);if(k>=text.length)clearInterval(typer)},22)}
+  function mark(){[...linesEl.children].forEach((d,i)=>{d.classList.toggle('on',i===idx);d.classList.toggle('done',i<idx||state==='done')})}
+  function startTimer(ms){left=ms;tStart=performance.now();timer=setTimeout(advance,ms)}
+  function play(i){idx=i;clearTimeout(timer);audio?.pause();audio=null;type(LINES[i]);mark();
+    if(useAudio){audio=new Audio(`../static/stops/acecom/audio/dialog-${String(i+1).padStart(2,'0')}.mp3`);
+      audio.onended=()=>{if(state==='playing'&&idx===i)advance()};
+      audio.play().catch(()=>{audio=null;startTimer(fallback(LINES[i]))});
+    }else startTimer(fallback(LINES[i]));}
+  function advance(){if(idx+1<LINES.length)play(idx+1);else{setState('done');audio?.pause();mark();setTimeout(()=>{if(state==='done')subs.textContent=''},1500)}}
+  document.getElementById('dlgStart').onclick=()=>{
+    if(state==='grace'){clearTimeout(graceT);setState('playing');audio?.play();return}
+    if(state==='paused'){setState('playing');if(performance.now()-pausedAt>8000)play(idx);else if(audio)audio.play();else startTimer(left);return}
+    if(state==='playing')return;
+    setState('playing');play(0);
+  };
+  document.getElementById('dlgLose').onclick=()=>{
+    if(state!=='playing')return;setState('grace');
+    graceT=setTimeout(()=>{if(state!=='grace')return;setState('paused');pausedAt=performance.now();
+      if(audio)audio.pause();else{clearTimeout(timer);left=Math.max(0,left-(performance.now()-tStart))}subs.textContent='';},700);
+  };
+  document.getElementById('dlgSkip').onclick=()=>{if(state==='playing'||state==='paused'){setState('playing');advance()}};
+  const ab=document.getElementById('dlgAudio');ab.onclick=()=>{useAudio=!useAudio;ab.classList.toggle('on',useAudio);ab.textContent=useAudio?'🔊 Audio real':'🔇 Solo texto'};
+  // al salir de la diapositiva, silencio
+  setInterval(()=>{if(cur!==10&&audio&&!audio.paused){audio.pause();if(state==='playing'){setState('paused');pausedAt=performance.now()}}},500);
+})();
+
+/* ================= charts ================= */
+const PERF=[ // [métrica, antes, después, unidad, menor es mejor]
+  ['Temblor de rotación (RMS)',2.119,0.074,'°'],
+  ['Salto máximo de posición',35.79,2.16,'mm'],
+  ['Temblor de posición (RMS)',7.96,3.14,'mm'],
+  ['Carga total del cliente',315.3,77.4,'ms/s'],
+  ['CPU de tracking',304.5,71.1,'ms/s'],
+  ['GPU de render',10.8,6.3,'ms/s'],
+];
+const fmt=v=>String(v).replace('.',',');
+document.getElementById('perfCharts').innerHTML=PERF.map(([m,a,b,u])=>`
+  <div class="card mc"><h4>${m} <span class="muted">(${u}, menor es mejor)</span><span class="delta">−${((1-b/a)*100).toFixed(1).replace('.',',')} %</span></h4>
+    <div class="bar-row"><span>Antes</span><div class="bar" data-w="100" style="background:var(--before)" data-tip="<b>${m}</b><br>Antes: ${fmt(a)} ${u}"><span>${fmt(a)} ${u}</span></div></div>
+    <div class="bar-row"><span>Después</span><div class="bar" data-w="${Math.max(.6,b/a*100)}" style="background:var(--after)" data-tip="<b>${m}</b><br>Después: ${fmt(b)} ${u}<br>${(a/b).toFixed(1)}× menos"><span>${fmt(b)} ${u}</span></div></div>
+  </div>`).join('');
+document.getElementById('perfTable').innerHTML=`<table class="data"><tr><th>Métrica</th><th>Antes</th><th>Después</th><th>Cambio</th></tr>${PERF.map(([m,a,b,u])=>`<tr><td>${m}</td><td>${fmt(a)} ${u}</td><td>${fmt(b)} ${u}</td><td>−${((1-b/a)*100).toFixed(1)} %</td></tr>`).join('')}</table>`;
+document.querySelectorAll('[data-table]').forEach(b=>b.onclick=()=>{const t=document.getElementById(b.dataset.table);t.classList.toggle('hidden');b.textContent=t.classList.contains('hidden')?'Ver tabla':'Ocultar tabla';document.getElementById('perfCharts').classList.toggle('hidden')});
+function growBars(scope){
+  const bars=[...scope.querySelectorAll('.bar')];
+  if(!HAS_ANIME){bars.forEach(b=>b.style.width=b.dataset.w*.82+'%');return}
+  anime.remove(bars);
+  anime({targets:bars,width:el=>['0%',el.dataset.w*.82+'%'],duration:1300,easing:'easeOutQuart',delay:anime.stagger(70,{start:350})});
+}
+
+// pila de carga (diapositiva de rendimiento)
+document.getElementById('perfStack').innerHTML=[['Tracking (CPU)',304.5,71.1],['Render (GPU)',10.8,6.3],['Total',315.3,77.4]].map(([m,a,b])=>`
+  <div style="margin-bottom:1rem"><div style="font-size:.82rem;color:var(--ink-2);margin-bottom:.3rem">${m}</div>
+  <div class="bar-row"><span>Antes</span><div class="bar" data-w="${a/315.3*100}" style="background:var(--before)" data-tip="${m} antes: ${fmt(a)} ms/s"><span>${fmt(a)}</span></div></div>
+  <div class="bar-row"><span>Después</span><div class="bar" data-w="${Math.max(1,b/315.3*100)}" style="background:var(--after)" data-tip="${m} después: ${fmt(b)} ms/s"><span>${fmt(b)}</span></div></div></div>`).join('')
+  +`<div class="stat" style="margin-top:.4rem"><div>Render activo<b>58,8 → 23,4 fps</b></div><div>Escaneo vacío<b>60 → 0 fps</b></div><div>Tracking<b>58,8 → 13,2 Hz</b></div></div>`;
+
+function vchart(id,labId,cats,max){
+  const el=document.getElementById(id);
+  el.innerHTML=[0,5,10].map(v=>`<div class="grid-line" style="bottom:${v/max*100}%"><span style="position:absolute;left:-1.6em;top:-.6em">${v}</span></div>`).join('')+
+    cats.map(([c,a,b,desc])=>`<div class="vgroup"><div class="vbar" data-h="${a/max*100}" style="background:var(--before)" data-tip="<b>${c}</b> · ${desc}<br>Original: ${a}/10"><span>${a}</span></div><div class="vbar" data-h="${b/max*100}" style="background:var(--after)" data-tip="<b>${c}</b> · ${desc}<br>Nuevo: ${b}/10"><span>${b}</span></div></div>`).join('');
+  document.getElementById(labId).innerHTML=cats.map(c=>`<div>${c[0]}</div>`).join('');
+}
+vchart('distChart','distLabels',[['2,03 m',10,10,'220 px'],['2,80 m',10,10,'160 px'],['3,73 m',0,10,'120 px'],['4,48 m',0,10,'100 px'],['5,27 m',0,3,'85 px']],10);
+vchart('hardChart','hardLabels',[['baja luz',0,10,'15 → 418 features'],['reflejo',0,10,'brillo local'],['oclusión 70 %',0,5,'mano/objeto'],['lejos 90 px',8,10,'640×480']],10);
+function growV(scope){
+  const bars=[...scope.querySelectorAll('.vbar')];
+  if(!HAS_ANIME){bars.forEach(b=>b.style.height=Math.max(b.dataset.h,.8)+'%');return}
+  anime.remove(bars);
+  anime({targets:bars,height:el=>['0%',Math.max(el.dataset.h,.8)+'%'],duration:1100,easing:'easeOutElastic(1, .7)',delay:anime.stagger(55,{start:400})});
+}
+
+/* ================= galería ================= */
+const STOPS=[['acecom','ACECOM',.812,1.0],['aedici','AEDICI',.812,1.0],['astronomia','Astronomía',.882,.97],['geft','GEFT',.937,.94],['gem','GEM',.812,.97],['greic','GREIC',.819,.9],['recreativa','Física Recreativa',.907,1.03]];
+const viewDist=(w,b)=>{const centre=b+w/2,below=centre+.1,above=1.6-centre+.1;return Math.max(below,above)/Math.tan(33*Math.PI/180)};
+document.getElementById('gallery').innerHTML=STOPS.map(([id,n,w,b],i)=>`<div class="pcard" data-i="${i}"><img src="../static/stops/${id}/target.png" alt="Póster ${n}" loading="lazy"><div class="cap">${n}<small>${(w*100).toFixed(1)} cm · ${Math.round(b*100)} cm</small></div></div>`).join('');
+document.querySelectorAll('.pcard').forEach(c=>c.onmouseenter=()=>{const [id,n,w,b]=STOPS[+c.dataset.i];
+  document.getElementById('pInfo').innerHTML=`<h3>${n}</h3><div class="stat" style="margin-top:.5rem"><div>Ancho imagen<b>${(w*100).toFixed(1)} cm</b></div><div>Borde inferior<b>${Math.round(b*100)} cm</b></div><div>Distancia ideal<b style="color:var(--teal)">${viewDist(w,b).toFixed(1).replace('.',',')} m</b></div></div>`});
+function countUp(scope){scope.querySelectorAll('[data-count]').forEach((el,i)=>{
+  if(!HAS_ANIME){el.textContent=el.dataset.count;return}
+  const o={v:0};anime({targets:o,v:+el.dataset.count,round:1,duration:1600,delay:500+i*150,easing:'easeOutExpo',update:()=>el.textContent=o.v});
+})}
+// Galería: los pósters caen en cascada
+on(14,()=>{if(HAS_ANIME)anime({targets:'#gallery .pcard',opacity:[0,1],translateY:[-40,0],rotate:()=>[anime.random(-12,12),0],duration:900,easing:'easeOutBack',delay:anime.stagger(80,{start:250})})});
+
+on(11,()=>growBars(slides[11]));
+on(12,()=>growBars(slides[12]));
+on(13,()=>growV(slides[13]));
+on(14,()=>countUp(slides[14]));
+
+/* ================= inicio ================= */
+go(Math.min(slides.length-1,Math.max(0,(parseInt(location.hash.slice(1))||1)-1)));
+</script>
+
+<!-- ================= three.js: los modelos reales del guía ================= -->
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const gltfCache = new Map();
+const loadModel = (name) => {
+  if (!gltfCache.has(name)) gltfCache.set(name, loader.loadAsync(`../static/models/${name}/${name}.glb`));
+  return gltfCache.get(name);
+};
+
+/* El guía se arma igual que en ar-stop.js / placement.js: se quita la peana ("base"), se escala a
+   heightM con los pies en y = 0, y cuelga de un pivote a media altura (bow / sway) dentro de un
+   grupo "motion" (squash y salto). */
+async function buildGuide(name, heightM = 1.6) {
+  const gltf = await loadModel(name);
+  const model = gltf.scene.clone(true);
+  model.getObjectByName('base')?.removeFromParent();
+  const box = new THREE.Box3().setFromObject(model);
+  model.scale.multiplyScalar(heightM / box.getSize(new THREE.Vector3()).y);
+  box.setFromObject(model);
+  const c = box.getCenter(new THREE.Vector3());
+  model.position.x -= c.x; model.position.z -= c.z; model.position.y -= box.min.y;
+  model.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  const pivot = new THREE.Group();
+  pivot.position.y = heightM / 2;
+  model.position.y -= heightM / 2;
+  pivot.add(model);
+  const motion = new THREE.Group();
+  motion.add(pivot);
+  const holder = new THREE.Group();
+  holder.add(motion);
+  return { holder, motion, pivot };
+}
+
+function applyPose(g, p) {
+  const side = 1 / Math.sqrt(p.squash);          // volumen constante
+  g.motion.scale.set(side, p.squash, side);
+  g.motion.position.y = p.y;
+  g.pivot.rotation.set(p.bow, 0, p.sway);
+}
+
+function makeStage(container, { fov = 32, camPos, target, floor = true } = {}) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));  // mismo tope de DPR que la app
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.domElement.className = 'three-canvas';
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xdfe6ff, 0x1b2350, 1.6));
+  const key = new THREE.DirectionalLight(0xffffff, 2.2);
+  key.position.set(1.5, 3, 2.5); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
+  Object.assign(key.shadow.camera, { left: -2, right: 2, top: 3, bottom: -1 });
+  scene.add(key);
+  const rim = new THREE.DirectionalLight(0x2ee6d6, 2.5); rim.position.set(-2, 2, -2); scene.add(rim);
+  const rim2 = new THREE.DirectionalLight(0xff6fb1, 1.2); rim2.position.set(2, 1, -1.5); scene.add(rim2);
+
+  if (floor) {
+    const grid = new THREE.GridHelper(8, 32, 0x2ee6d6, 0x26305a);
+    grid.material.transparent = true; grid.material.opacity = .45;
+    scene.add(grid);
+    const shadowFloor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.ShadowMaterial({ opacity: .45 }));
+    shadowFloor.rotation.x = -Math.PI / 2; shadowFloor.receiveShadow = true; scene.add(shadowFloor);
+  }
+
+  const camera = new THREE.PerspectiveCamera(fov, 1, .05, 50);
+  // Órbita simple con el puntero (azimut + elevación alrededor del objetivo)
+  const tgt = new THREE.Vector3(...target);
+  const off = new THREE.Vector3(...camPos).sub(tgt);
+  const orbit = { r: off.length(), az: Math.atan2(off.x, off.z), el: Math.asin(off.y / off.length()), drag: null, idle: 0 };
+  const placeCam = () => {
+    camera.position.set(
+      tgt.x + orbit.r * Math.cos(orbit.el) * Math.sin(orbit.az),
+      tgt.y + orbit.r * Math.sin(orbit.el),
+      tgt.z + orbit.r * Math.cos(orbit.el) * Math.cos(orbit.az));
+    camera.lookAt(tgt);
+  };
+  placeCam();
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', (e) => { orbit.drag = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', (e) => {
+    if (!orbit.drag) return;
+    orbit.az -= (e.clientX - orbit.drag[0]) * .008;
+    orbit.el = Math.min(1.2, Math.max(-.1, orbit.el + (e.clientY - orbit.drag[1]) * .005));
+    orbit.drag = [e.clientX, e.clientY]; orbit.idle = 0; placeCam();
+  });
+  el.addEventListener('pointerup', () => { orbit.drag = null; });
+  el.addEventListener('wheel', (e) => { e.preventDefault(); orbit.r = Math.min(9, Math.max(1.5, orbit.r * (1 + e.deltaY * .001))); placeCam(); }, { passive: false });
+
+  const resize = () => {
+    const w = container.clientWidth, h = container.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h; camera.updateProjectionMatrix();
+  };
+  new ResizeObserver(resize).observe(container);
+  resize();
+  return { renderer, scene, camera, orbit, placeCam, resize };
+}
+
+// faceCamera: gira al guía alrededor de la vertical para mirar a la cámara (como placement.js)
+function faceCamera(holder, camera, smoothing = .15) {
+  const target = Math.atan2(camera.position.x - holder.position.x, camera.position.z - holder.position.z);
+  const d = Math.atan2(Math.sin(target - holder.rotation.y), Math.cos(target - holder.rotation.y));
+  holder.rotation.y += d * smoothing;
+}
+
+const pose = () => window.guidePose;
+const clock = new THREE.Clock();
+
+/* ---------- portada: guía real girando, saluda cada 6 s ---------- */
+async function cover() {
+  const box = document.getElementById('coverGuide');
+  const st = makeStage(box, { fov: 30, camPos: [0, 1.1, 4.6], target: [0, .82, 0] });
+  const g = await buildGuide('misa');
+  st.scene.add(g.holder);
+  box.parentElement.classList.add('has-three');
+  let greetT = 0;
+  st.renderer.setAnimationLoop(() => {
+    if (window.getCur() !== 0) return;
+    const el = clock.elapsedTime;
+    greetT = (el % 6);
+    const p = pose()?.(greetT < 1.6 ? 'greet' : null, greetT, el, 1.6, greetT > 1.6 && greetT < 5) ?? { y: 0, squash: 1, bow: 0, sway: 0 };
+    applyPose(g, p);
+    if (!st.orbit.drag) { st.orbit.az += .004; st.placeCam(); }
+    faceCamera(g.holder, st.camera, .04);
+    st.renderer.render(st.scene, st.camera);
+  });
+}
+
+/* ---------- diapositiva de animaciones: póster en el muro + guía con pose() en vivo ---------- */
+async function animStage() {
+  const box = document.getElementById('animStage');
+  const st = makeStage(box, { fov: 34, camPos: [1.3, 1.25, 3.8], target: [.15, .95, 0] });
+  // Muro + póster Astronomía con sus valores calibrados (88.2 cm de ancho, borde a 97 cm del suelo)
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshStandardMaterial({ color: 0x141b3a, roughness: .95 }));
+  wall.position.set(0, 2, -.01); wall.receiveShadow = true; st.scene.add(wall);
+  const tex = await new THREE.TextureLoader().loadAsync('../static/stops/astronomia/target.png');
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const w = .882, h = w * tex.image.height / tex.image.width, bottom = .97;
+  const poster = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex }));
+  poster.position.set(0, bottom + h / 2, 0); st.scene.add(poster);
+  // Marco de tracking (como el que dibuja MindAR) que late
+  const frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w * 1.04, h * 1.04)), new THREE.LineBasicMaterial({ color: 0x2ee6d6 }));
+  frame.position.copy(poster.position).setZ(.005); st.scene.add(frame);
+
+  let current = null;
+  const show = async (name) => {
+    const g = await buildGuide(name);
+    if (current) st.scene.remove(current.holder);
+    g.holder.position.set(.45 + .2, 0, .35); // a la derecha del póster, delante del muro
+    st.scene.add(g.holder);
+    current = g;
+  };
+  await show('makima');
+  box.classList.add('has-three');
+  document.querySelectorAll('[data-model]').forEach((b) => b.onclick = () => {
+    document.querySelectorAll('[data-model]').forEach((x) => x.classList.toggle('on', x === b));
+    show(b.dataset.model);
+  });
+  st.renderer.setAnimationLoop(() => {
+    if (window.getCur() !== 9) return;
+    const t = clock.elapsedTime;
+    frame.material.color.setHSL(.48 + .04 * Math.sin(t * 3), .8, .5 + .1 * Math.sin(t * 6));
+    if (current) {
+      applyPose(current, window.currentPose ?? { y: 0, squash: 1, bow: 0, sway: 0 });
+      faceCamera(current.holder, st.camera);
+    }
+    st.renderer.render(st.scene, st.camera);
+  });
+}
+
+cover().catch((e) => console.warn('[presentación] three.js portada sin modelo (¿abierto con file://?):', e));
+animStage().catch((e) => console.warn('[presentación] three.js animación sin modelo (¿abierto con file://?):', e));
+</script>
+</body>
+</html>
