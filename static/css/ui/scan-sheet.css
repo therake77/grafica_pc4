@@ -1,0 +1,128 @@
+/*
+ * Scan sheet (views 2, 3, 4 of the Penpot boards "Proyecto — N"): bottom sheet shown while no
+ * poster is in view and while a detected poster's guide is loading. Built on .sheet (tokens.css).
+ * data-kind (set by scan-sheet.js): framing | lowlight | glare -> icon + hint (+ torch),
+ * loading -> centred text + indeterminate bar, failed -> centred text.
+ */
+
+.scan-sheet {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding-left: calc(var(--space-6) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--space-6) + env(safe-area-inset-right, 0px));
+}
+
+/* The paused dialog sheet already says "Vuelve a apuntar al póster", and photo mode has no hints:
+   the two bottom sheets are never on screen together. */
+body.is-dialog-paused .scan-sheet,
+body.is-captured .scan-sheet {
+  display: none;
+}
+
+.scan-sheet__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch);
+  height: var(--touch);
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-box);
+  background: var(--surface-raised);
+  color: var(--text-muted);
+}
+
+.scan-sheet__icon svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.scan-sheet__accent {
+  stroke: var(--accent);
+}
+
+.scan-sheet__screen {
+  fill: var(--accent);
+  fill-opacity: 0.25;
+}
+
+/* Fills the row; without a torch (iOS Safari) it takes the full width next to the icon. */
+.scan-sheet__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--fs-button); /* 14 px, weight 500: no smaller body token */
+  font-weight: 500;
+  line-height: 1.43;
+}
+
+.scan-sheet__torch {
+  flex: none;
+}
+
+.scan-sheet__torch[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  box-shadow: var(--accent-glow);
+}
+
+.scan-sheet__progress {
+  display: none;
+  position: relative;
+  width: min(200px, 100%);
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--text-faint);
+}
+
+.scan-sheet__progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background: var(--accent);
+  animation: scan-sheet-progress 1.4s var(--ease-out) infinite;
+}
+
+@keyframes scan-sheet-progress {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+/* Loading / failed guide (view 4): no icon or torch, centred text. */
+.scan-sheet[data-kind="loading"],
+.scan-sheet[data-kind="failed"] {
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  text-align: center;
+}
+
+.scan-sheet[data-kind="loading"] .scan-sheet__icon,
+.scan-sheet[data-kind="loading"] .scan-sheet__torch,
+.scan-sheet[data-kind="failed"] .scan-sheet__icon,
+.scan-sheet[data-kind="failed"] .scan-sheet__torch {
+  display: none;
+}
+
+.scan-sheet[data-kind="loading"] .scan-sheet__text,
+.scan-sheet[data-kind="failed"] .scan-sheet__text {
+  flex: none;
+  font-size: var(--fs-body);
+}
+
+.scan-sheet[data-kind="loading"] .scan-sheet__progress {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-sheet__progress span {
+    animation: none;
+  }
+}
