@@ -13,6 +13,7 @@ import { createStaticVoiceTrigger, createStreamingBgm, unlockAudio } from './aud
 import { createFrameThrottle, createOneEuroPoseFilter, createPoseStabilizer } from './pose-stabilizer.js';
 import { formatMeters, posterDistanceM, recommendedViewDistanceM } from './framing.js';
 import { createHeader, headerView } from './header.js';
+import { createScanSheet, loadingHint, scanHintDue, scanHintKind, scanHintText } from './scan-sheet.js';
 import {
   clearCaptureCanvas,
   computeFallbackPose,
@@ -56,7 +57,10 @@ const rotateLeftBtn = document.getElementById('rotate-left');
 const rotateRightBtn = document.getElementById('rotate-right');
 const mockRotateToggleBtn = document.getElementById('mock-rotate-toggle');
 const mockScaleValue = document.getElementById('mock-scale-value');
-const scanHint = document.getElementById('scan-hint');
+const scanSheet = createScanSheet({
+  sheet: document.getElementById('scan-sheet'),
+  text: document.getElementById('scan-hint'),
+});
 const debugReadout = document.getElementById('debug-readout');
 const torchToggleBtn = document.getElementById('torch-toggle');
 const bottomDock = document.getElementById('bottom-dock');
@@ -106,6 +110,12 @@ const searchParams = new URLSearchParams(location.search);
 const mockParam = searchParams.get('mock');
 const isMock = mockParam !== null;
 const isDebug = searchParams.has('debug');
+// ?scanhint=lowlight | lowlight-notorch | glare: forces that scan hint so the scan sheet can be
+// reviewed on a desktop or in ?mock, where the light check does not run. "lowlight" also shows the
+// torch button (as on Android), "lowlight-notorch" is what iOS Safari shows. It still waits for
+// 3 s without a poster in view, like the real hint.
+const forcedScanHint = searchParams.get('scanhint');
+const forcedScanKind = { lowlight: 'lowlight', 'lowlight-notorch': 'lowlight', glare: 'glare' }[forcedScanHint] ?? null;
 
 /*
  * ?calibrate: on-screen panel to set the detected poster's printed width and the height of its
@@ -685,7 +695,7 @@ async function start() {
   const announce = () => {
     stopShown = true;
     document.title = stop.name;
-    scanHint.hidden = true;
+    scanSheet.hide();
     if (isCalibrating) renderCalibration();
   };
   const activate = (next, { quiet = false } = {}) => {
@@ -806,7 +816,7 @@ async function start() {
       if (!stabilizedRoot.visible) resetPose();
       snapFacing = true;
       scanningSince = null;
-      scanHint.hidden = true;
+      scanSheet.hide();
       actionControls.hidden = false;
       ensureGuide(st).catch(() => {});
       console.info('[ar] target found', st.id, region);
@@ -856,12 +866,14 @@ async function start() {
   let torchOn = false;
   let torchRevealed = false;
   let exposureDimmed = false;
-  if (cam?.hasTorch) {
+  // ?scanhint=lowlight shows the button without a torch, only to check how it looks.
+  const torchAvailable = cam?.hasTorch || forcedScanHint === 'lowlight';
+  if (torchAvailable) {
+    // The visible "Linterna" label names the button; aria-pressed carries on/off.
     torchToggleBtn.addEventListener('click', () => {
       torchOn = !torchOn;
-      cam.setTorch(torchOn).catch(() => {});
+      if (cam?.hasTorch) cam.setTorch(torchOn).catch(() => {});
       torchToggleBtn.setAttribute('aria-pressed', String(torchOn));
-      torchToggleBtn.setAttribute('aria-label', torchOn ? 'Desactivar linterna' : 'Activar linterna');
     });
   }
 
@@ -944,7 +956,7 @@ async function start() {
     loopSettlePromise = waitForLoopStop();
     controller.stopProcessVideo();
     mindarThree.ui?.hideScanning?.();
-    scanHint.hidden = true;
+    scanSheet.hide();
     torchToggleBtn.hidden = true;
 
     frozenRoot = new THREE.Group();
@@ -1031,7 +1043,7 @@ async function start() {
       returnCameraBtn.hidden = true;
       captureBtn.hidden = false;
       actionControls.hidden = true;
-      if (torchRevealed && cam?.hasTorch) {
+      if (torchRevealed && torchAvailable) {
         torchToggleBtn.hidden = false;
       }
 
@@ -1114,10 +1126,8 @@ async function start() {
         visible = true;
       } else {
         ensureGuide(entry.stop).catch(() => {});
-        scanHint.textContent = failedGuides.has(entry.stop.id)
-          ? 'No se pudo cargar el guía de esta parada.'
-          : `Cargando guía de ${entry.stop.name}…`;
-        scanHint.hidden = false;
+        const hint = loadingHint(entry.stop.name, failedGuides.has(entry.stop.id));
+        scanSheet.show(hint.kind, hint.text);
       }
     }
     if (visible) {
@@ -1177,6 +1187,19 @@ async function start() {
     } else {
       stabilizedRoot.visible = false;
       staticVoice.update({ visible: false, poseChanged: true, nowMs: now });
+      if (scanHintDue(now, scanningSince, lastHintCheck)) {
+        lastHintCheck = now;
+        // The light check needs the real camera: ?mock always gets the framing hint.
+        const kind = forcedScanKind ?? scanHintKind(isMock ? null : filter.stats());
+        if (kind === 'lowlight' && torchAvailable) {
+          torchRevealed = true;
+          torchToggleBtn.hidden = false;
+        } else if (kind === 'glare' && cam && !exposureDimmed) {
+          exposureDimmed = true;
+          cam.dimExposure().catch(() => {});
+        }
+        scanSheet.show(kind, scanHintText(kind, framingHint()));
+      }
       if (range.now != null) range.lost = range.now;
       range.now = null;
     }
@@ -1211,26 +1234,6 @@ async function start() {
       pitchPivot.rotation.set(p.bow, 0, p.sway);
 
       if (!visible) {
-        if (scanningSince !== null && now - scanningSince > 3000 && now - lastHintCheck > 500) {
-          lastHintCheck = now;
-          const stats = filter.stats();
-          if (stats.mean < 0.15 || stats.gain > 2.5) {
-            scanHint.textContent = 'Poca luz: busca más iluminación o activa la linterna.';
-            if (cam?.hasTorch) {
-              torchRevealed = true;
-              torchToggleBtn.hidden = false;
-            }
-          } else if (stats.clipped > 0.2) {
-            scanHint.textContent = 'Hay reflejos: inclina el teléfono.';
-            if (cam && !exposureDimmed) {
-              exposureDimmed = true;
-              cam.dimExposure().catch(() => {});
-            }
-          } else {
-            scanHint.textContent = framingHint();
-          }
-          scanHint.hidden = false;
-        }
         if (lastRenderedVisible) {
           renderer.clear();
           lastRenderedVisible = false;

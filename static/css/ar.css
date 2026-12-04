@@ -63,8 +63,7 @@ button {
   gap: 8px;
 }
 
-.mock-controls button,
-.torch-toggle {
+.mock-controls button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -80,14 +79,12 @@ button {
 }
 
 .mock-controls button:active,
-.torch-toggle:active,
 .bottom-dock button:active {
   transform: scale(0.97);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .mock-controls button:hover,
-  .torch-toggle:hover {
+  .mock-controls button:hover {
     background: rgba(38, 38, 38, 0.95);
   }
   .bottom-dock button:hover {
@@ -96,14 +93,12 @@ button {
 }
 
 .mock-controls button:focus-visible,
-.torch-toggle:focus-visible,
 .bottom-dock button:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
-.mock-controls button[aria-pressed="true"],
-.torch-toggle[aria-pressed="true"] {
+.mock-controls button[aria-pressed="true"] {
   background: var(--accent);
   border-color: rgba(255, 255, 255, 0.45);
 }
@@ -117,8 +112,7 @@ button {
   opacity: 0.85;
 }
 
-.mock-controls svg,
-.torch-toggle svg {
+.mock-controls svg {
   width: 20px;
   height: 20px;
   display: block;
@@ -152,39 +146,12 @@ button {
   pointer-events: none;
 }
 
-.scan-hint {
-  position: fixed;
-  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 12;
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(17, 17, 17, 0.86);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  font-size: 0.85rem;
-  text-align: center;
-  pointer-events: none;
-}
-
-.torch-toggle {
-  position: fixed;
-  top: calc(12px + env(safe-area-inset-top, 0px));
-  right: calc(12px + env(safe-area-inset-right, 0px));
-  z-index: 15;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .mock-controls button,
-  .torch-toggle,
   .bottom-dock button {
     transition: background-color 120ms ease;
   }
   .mock-controls button:active,
-  .torch-toggle:active,
   .bottom-dock button:active {
     transform: none;
   }
