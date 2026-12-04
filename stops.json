@@ -10,6 +10,7 @@
     {
       "id": "acecom",
       "name": "ACECOM",
+      "guideName": "Makima",
       "targetIndex": 0,
       "targetImage": "stops/acecom/target.png",
       "mount": "wall",
@@ -35,6 +36,7 @@
     {
       "id": "aedici",
       "name": "AEDICI",
+      "guideName": "Mikasa",
       "targetIndex": 1,
       "targetImage": "stops/aedici/target.png",
       "mount": "wall",
@@ -59,6 +61,7 @@
     {
       "id": "astronomia",
       "name": "Astronomía",
+      "guideName": "Misa",
       "targetIndex": 2,
       "targetImage": "stops/astronomia/target.png",
       "mount": "wall",
@@ -83,6 +86,7 @@
     {
       "id": "geft",
       "name": "GEFT",
+      "guideName": "Makima",
       "targetIndex": 3,
       "targetImage": "stops/geft/target.png",
       "mount": "wall",
@@ -108,6 +112,7 @@
     {
       "id": "gem",
       "name": "GEM",
+      "guideName": "Mikasa",
       "targetIndex": 4,
       "targetImage": "stops/gem/target.png",
       "mount": "wall",
@@ -133,6 +138,7 @@
     {
       "id": "greic",
       "name": "GREIC",
+      "guideName": "Misa",
       "targetIndex": 5,
       "targetImage": "stops/greic/target.png",
       "mount": "wall",
@@ -158,6 +164,7 @@
     {
       "id": "recreativa",
       "name": "Física Recreativa",
+      "guideName": "Makima",
       "targetIndex": 6,
       "targetImage": "stops/recreativa/target.png",
       "mount": "wall",

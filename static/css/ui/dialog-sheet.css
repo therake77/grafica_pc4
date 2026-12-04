@@ -1,0 +1,219 @@
+/*
+ * Bottom dock and the guide's dialog sheet (views 5, 6 and 7 of the Penpot boards "Proyecto — N").
+ * #bottom-dock is a column glued to the bottom edge: the (normally hidden) demo buttons sit on top,
+ * the dialog sheet below them. ar-stop.js sets data-state="playing|paused|done" on the sheet.
+ */
+
+.bottom-dock {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none; /* only its visible children take taps: the camera view stays usable */
+}
+
+.bottom-dock > * {
+  pointer-events: auto;
+}
+
+/* ?mock pins a hint to the bottom edge (#mock-hint): lift the dock above it. */
+body.is-mock .bottom-dock {
+  bottom: calc(var(--mock-hint-room) + env(safe-area-inset-bottom, 0px));
+}
+
+/* Greet, jump and photo mode: hidden in the tour, kept working if shown. */
+.dock-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+}
+
+body.is-mock .dock-tools,
+body.is-dialog-open .dock-tools {
+  padding-bottom: 0;
+}
+
+.action-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+body.is-talking .action-controls {
+  display: none;
+}
+
+/* The sheet: a .sheet (tokens.css) laid out inside the dock instead of fixed on its own. */
+.bottom-dock .dialog-sheet {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  transform: none;
+  /* Compact (<= 20 % of a phone screen): chip, counter and buttons in one row, the line below.
+     .dialog-status and .dialog-actions dissolve into the grid (display: contents). */
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  grid-template-areas:
+    "guide count skip next"
+    "text  text  text text";
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  padding: 6px var(--space-3) calc(6px + env(safe-area-inset-bottom, 0px));
+  /* Transparent: the camera stays visible; a dark outline keeps the text readable. */
+  border: 0;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 4px #000;
+  --text-muted: #fff;
+  font-family: var(--font);
+  animation: dialog-sheet-in 240ms var(--ease-out);
+}
+
+@media (min-width: 640px) {
+  .bottom-dock .dialog-sheet {
+    width: 480px;
+  }
+}
+
+/* Lifted over the mock hint, the sheet floats: round all its corners. */
+body.is-mock .bottom-dock .dialog-sheet {
+  width: min(480px, calc(100% - 24px));
+  padding-bottom: 6px;
+}
+
+body.is-captured .bottom-dock .dialog-sheet {
+  display: none;
+}
+
+@keyframes dialog-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* Top row: the guide's chip (the counter sits at the right end of this row). */
+.dialog-top {
+  grid-area: guide;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.dialog-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 22px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-chip);
+  background: var(--surface-raised);
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.dialog-guide-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: var(--accent-glow);
+}
+
+.dialog-sheet[data-state="paused"] .dialog-guide-dot {
+  background: var(--text-faint);
+  box-shadow: none;
+}
+
+/* The guide's line, or the note that replaces it when paused / done. */
+.dialog-text {
+  grid-area: text;
+  margin: 0;
+  color: var(--dialog-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.dialog-sheet[data-state="paused"] .dialog-text,
+.dialog-sheet[data-state="done"] .dialog-text {
+  font-size: var(--fs-label);
+}
+
+/* Status: audio / pause / end goes to the bottom-left cell, n / total to the top-right one. */
+.dialog-status {
+  display: contents;
+  font-size: var(--fs-overline);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* No room for the status line in the compact sheet. */
+.dialog-status-label {
+  display: none;
+}
+
+.dialog-count {
+  grid-area: count;
+  justify-self: end;
+  font-size: var(--fs-overline);
+  font-weight: 600;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Actions, top-right: Omitir + Siguiente while playing, Escuchar otra vez when done, none
+   when paused. Compact 32 px buttons to keep the sheet low. */
+.dialog-actions {
+  display: contents;
+}
+
+.dialog-actions .btn {
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  font-size: var(--fs-label);
+}
+
+.dialog-actions .btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+#dialog-skip {
+  grid-area: skip;
+  padding: 0 var(--space-3);
+}
+
+#dialog-next {
+  grid-area: next;
+}
+
+#action-replay {
+  grid-column: skip / next;
+  grid-row: 1;
+  width: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottom-dock .dialog-sheet {
+    animation: none;
+  }
+}

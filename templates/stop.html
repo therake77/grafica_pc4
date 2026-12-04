@@ -5,9 +5,20 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <!-- Opened from the home screen, the tour runs full-screen (iPhone Safari has no full-screen API for pages). -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0e0e0e">
     <link rel="icon" href="data:,">
     <title>{{ heading }}</title>
+    <link rel="preload" href="{{ url_for('static', filename='fonts/inter/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/start.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/header.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/dialog-sheet.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/scan-sheet.css') }}">
     <script type="importmap">
       {
         "imports": {
@@ -27,7 +38,32 @@
       <canvas id="capture-canvas" hidden></canvas>
     </div>
 
-    <header id="stop-title">{{ heading }}</header>
+    <header id="app-header" class="app-header is-searching">
+      <button id="sound-toggle" class="app-header__btn app-header__btn--start" type="button" aria-pressed="false" aria-label="Silenciar">
+        <svg class="icon-sound-on" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>
+        </svg>
+        <svg class="icon-sound-off" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 6 6M22 9l-6 6"/>
+        </svg>
+      </button>
+      <p id="app-header-overline" class="app-header__overline">Recorrido AR</p>
+      <p class="app-header__title">
+        <svg class="app-header__check" aria-hidden="true" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10" fill="currentColor"/>
+          <polyline points="7.5 12.5 10.5 15.5 16.5 9" fill="none" stroke="var(--bg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span id="app-header-title">Buscando póster…</span>
+      </p>
+      <button id="fullscreen-toggle" class="app-header__btn app-header__btn--end" type="button" aria-pressed="false" aria-label="Pantalla completa" hidden>
+        <svg class="icon-expand" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>
+        </svg>
+        <svg class="icon-collapse" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>
+        </svg>
+      </button>
+    </header>
 
     <div id="mock-controls" class="mock-controls" role="toolbar" aria-label="Controles de transformación" hidden>
       <button id="mock-zoom-in" type="button" aria-label="Agrandar">
@@ -63,33 +99,78 @@
     </div>
 
     <div id="bottom-dock" class="bottom-dock" hidden>
-      <div id="dialog-box" class="dialog-box" hidden>
-        <p id="dialog-text" class="dialog-text" aria-live="polite"></p>
-        <div class="dialog-actions">
-          <button id="dialog-skip" type="button">Omitir</button>
-          <button id="dialog-next" type="button">Siguiente ›</button>
+      <div class="dock-tools">
+        <div id="action-controls" class="action-controls" role="toolbar" aria-label="Acciones del personaje" hidden>
+          <!-- Not offered in the tour: the guide bows and jumps on her own during the dialog. -->
+          <button id="action-greet" class="btn btn--primary" type="button" hidden>Saludar</button>
+          <button id="action-jump" class="btn btn--primary" type="button" hidden>Saltar</button>
         </div>
+        <button id="capture-btn" class="btn btn--primary capture-btn" type="button" hidden>Tomar foto</button>
+        <button id="return-camera-btn" class="btn btn--secondary return-camera-btn" type="button" hidden>Volver a cámara</button>
       </div>
-      <div id="action-controls" class="action-controls" role="toolbar" aria-label="Acciones del personaje" hidden>
-        <!-- Not offered in the tour: the guide bows and jumps on her own during the dialog. -->
-        <button id="action-greet" type="button" hidden>Saludar</button>
-        <button id="action-jump" type="button" hidden>Saltar</button>
-        <button id="action-replay" type="button" hidden>Escuchar otra vez</button>
-      </div>
-      <button id="capture-btn" class="capture-btn" type="button" hidden>Tomar foto</button>
-      <button id="return-camera-btn" class="return-camera-btn" type="button" hidden>Volver a cámara</button>
+
+      <!-- Guide's dialog (views 5–7): data-state is playing | paused | done, set by ar-stop.js. -->
+      <section id="dialog-box" class="sheet dialog-sheet" data-state="playing" aria-label="Diálogo del guía" hidden>
+        <div class="dialog-top">
+          <span id="dialog-guide" class="dialog-guide" hidden>
+            <span class="dialog-guide-dot" aria-hidden="true"></span>
+            <span id="dialog-guide-name"></span>
+          </span>
+        </div>
+        <p id="dialog-text" class="dialog-text" aria-live="polite"></p>
+        <div class="dialog-status">
+          <span class="dialog-status-label">
+            <span class="dialog-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <svg class="dialog-check" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="8 12.5 11 15.5 16 9.5"/>
+            </svg>
+            <span id="dialog-status"></span>
+          </span>
+          <span id="dialog-count" class="dialog-count"></span>
+        </div>
+        <div class="dialog-actions">
+          <button id="dialog-skip" class="btn btn--secondary" type="button">Omitir</button>
+          <button id="dialog-next" class="btn btn--primary" type="button">
+            Siguiente
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="13 6 19 12 13 18"/>
+            </svg>
+          </button>
+          <button id="action-replay" class="btn btn--primary btn--block" type="button" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <polyline points="3 3 3 8 8 8"/>
+            </svg>
+            Escuchar otra vez
+          </button>
+        </div>
+      </section>
     </div>
 
     <p id="mock-hint" class="mock-hint" hidden>Scroll o +/−: zoom · Mouse, botones o flechas: rotar · R: pausar mouse · P: siguiente póster · N: siguiente línea</p>
 
-    <button id="torch-toggle" class="torch-toggle" type="button" aria-pressed="false" aria-label="Activar linterna" hidden>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/>
-        <line x1="6" y1="6" x2="18" y2="6"/>
-      </svg>
-    </button>
-
-    <p id="scan-hint" class="scan-hint" aria-live="polite" hidden></p>
+    <div id="scan-sheet" class="sheet scan-sheet" data-kind="framing" hidden>
+      <div class="scan-sheet__icon" aria-hidden="true">
+        <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="8" height="14" rx="2"/>
+          <line x1="7" y1="22" x2="9" y2="22"/>
+          <rect x="15" y="3" width="10" height="13" rx="1.5"/>
+          <rect class="scan-sheet__accent scan-sheet__screen" x="17" y="5" width="6" height="9" rx="0.5"/>
+          <polyline class="scan-sheet__accent" points="12.5 16 15.5 13 13.5 13"/>
+        </svg>
+      </div>
+      <p id="scan-hint" class="scan-sheet__text" aria-live="polite"></p>
+      <button id="torch-toggle" class="btn btn--secondary scan-sheet__torch" type="button" aria-pressed="false" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"/>
+          <line x1="6" y1="6" x2="18" y2="6"/>
+        </svg>
+        Linterna
+      </button>
+      <div class="scan-sheet__progress" aria-hidden="true"><span></span></div>
+    </div>
     <pre id="debug-readout" class="debug-readout" hidden></pre>
 
     <div id="calibration-panel" class="calibration-panel" hidden>
@@ -131,13 +212,20 @@
           <li><strong>Diálogo:</strong> <kbd>N</kbd> pasa a la siguiente línea.</li>
         </ul>
       </div>
-      <button id="start-button" type="button">Comenzar</button>
+      <button id="start-button" class="btn btn--primary btn--block" type="button">Comenzar</button>
       <p class="voice-credit">Voz: VOICEVOX:四国めたん · Diálogos: ElevenLabs</p>
     </div>
 
-    <div id="error-box" class="overlay" hidden>
+    <div id="error-box" class="overlay" role="alert" hidden>
+      <span class="overlay-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </span>
       <p id="error-message"></p>
-      <button type="button" onclick="location.reload()">Reintentar</button>
+      <button class="btn btn--primary btn--block" type="button" onclick="location.reload()">Reintentar</button>
     </div>
   </body>
 </html>

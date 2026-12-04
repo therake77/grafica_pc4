@@ -78,6 +78,7 @@ export function createStreamingBgm(
 
 export function unlockAudio(audio) {
   if (!audio) return Promise.resolve();
+  const wasMuted = audio.muted; // the mute switch (sound.js) may have muted it already
   audio.muted = true;
   return Promise.resolve(audio.play())
     .then(() => {
@@ -88,6 +89,6 @@ export function unlockAudio(audio) {
     })
     .catch(() => {})
     .finally(() => {
-      audio.muted = false;
+      audio.muted = wasMuted;
     });
 }
