@@ -22,6 +22,8 @@ uv run python main.py          # http://127.0.0.1:5000
   detected, as with a real camera.
 - `?debug`: shows the live camera→poster distance, where tracking was found and lost, and the distance needed to
   see the whole guide.
+- `?sensor=0`: ignores the motion sensor, so the guide's vertical is the poster's. Use it on a computer if the
+  guide appears sideways.
 - `/range-test`: measures each printed poster's real detection range on a phone (see below).
 - `?calibrate`: **on-site calibration**. A panel sets the detected poster's printed image width and the height of
   its bottom edge above the floor (cm); the guide re-places itself live. Values are kept on that phone (only used

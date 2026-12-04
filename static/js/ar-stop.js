@@ -1257,7 +1257,10 @@ startButton.addEventListener(
     startOverlay.hidden = true;
     bottomDock.hidden = false;
     unlockAudio(welcomeVoice);
-    gravity.start().then((ok) => console.info('[ar] gravity sensor', ok ? 'on' : 'unavailable'));
+    // ?sensor=0: for computers whose motion sensor doesn't share the webcam's axes (guide lies sideways).
+    if (searchParams.get('sensor') !== '0') {
+      gravity.start().then((ok) => console.info('[ar] gravity sensor', ok ? 'on' : 'unavailable'));
+    }
     if (isMock) {
       actionControls.hidden = false;
       mockControls.hidden = false;
