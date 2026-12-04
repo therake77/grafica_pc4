@@ -246,7 +246,7 @@ label.sl{font:500 .78rem var(--mono);color:var(--ink-2);display:flex;flex-direct
 <main class="deck" id="deck">
 
 <!--
-  Reparto (6 min máx.): 11 diapositivas, ~80–85 s por persona (5:30 en total) + 30 s de margen para los cambios.
+  Reparto (6 min máx.): 11 diapositivas, ~80–85 s por persona (5:35 en total) + 25 s de margen para los cambios.
   P1: portada, punto de partida, escáner · P2: estabilización, gravedad, imagen · P3: animación, diálogo · P4: resultados, paradas, cierre.
   data-who = persona que presenta · data-t = segundos previstos · data-notes = idea clave (tecla N).
 -->
@@ -295,8 +295,8 @@ label.sl{font:500 .78rem var(--mono);color:var(--ink-2);display:flex;flex-direct
 </section>
 
 <!-- 4 · MULTI-TARGET + METROS -->
-<section class="slide" id="s-scan" data-sec="Código" data-who="1" data-t="30"
-  data-notes="Un solo escáner reconoce los 7 pósters, sin QR, y cada guía se carga recién cuando aparece su póster. Medimos cada póster en la facultad, así el guía de 1,60 m queda a escala real y con los pies en el suelo; con ?calibrate se ajustan esas medidas en sitio y la app dice a qué distancia pararse para ver al guía entero.">
+<section class="slide" id="s-scan" data-sec="Código" data-who="1" data-t="35"
+  data-notes="wall-layout.js: wallRootTransform escala por 1/ancho del póster → todo en metros; holderPosition baja al guía al suelo con la altura del póster. [clic] framing.js: distancia para verlo de pies a cabeza. [clic] stops.json: un solo targets.mind con los 7 pósters (sin QR), el índice de cada uno y sus medidas.">
   <div class="kicker reveal">Código · Escáner y colocación</div>
   <h2 class="reveal" style="--i:1">Un escáner, 7 pósters, guías <span class="grad">a tamaño real</span></h2>
   <div class="row">
