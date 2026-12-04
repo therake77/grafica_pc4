@@ -70,3 +70,12 @@ test('dialogView: the counter stays within 1..total', () => {
   assert.equal(dialogView({ ...base, state: 'playing', index: 9 }).counter, '5 / 5');
   assert.equal(dialogView({ ...base, state: 'playing', total: 0 }).counter, null);
 });
+
+test('muted: the line still plays (subtitles advance) but the sheet says so', () => {
+  const v = dialogView({ state: 'playing', index: 0, total: 3, lineText: 'Hola', muted: true });
+  assert.equal(v.status, 'Silenciado');
+  assert.equal(v.statusIcon, null);
+  assert.equal(v.text, 'Hola');
+  const subtitlesOnly = dialogView({ state: 'playing', index: 0, total: 3, lineText: 'Hola', hasAudio: false, muted: true });
+  assert.equal(subtitlesOnly.status, 'Solo subtítulos');
+});
