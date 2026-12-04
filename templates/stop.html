@@ -10,6 +10,7 @@
     <link rel="preload" href="{{ url_for('static', filename='fonts/inter/inter-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/ar.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ui/start.css') }}">
     <script type="importmap">
       {
         "imports": {
@@ -133,13 +134,20 @@
           <li><strong>Diálogo:</strong> <kbd>N</kbd> pasa a la siguiente línea.</li>
         </ul>
       </div>
-      <button id="start-button" type="button">Comenzar</button>
+      <button id="start-button" class="btn btn--primary btn--block" type="button">Comenzar</button>
       <p class="voice-credit">Voz: VOICEVOX:四国めたん · Diálogos: ElevenLabs</p>
     </div>
 
-    <div id="error-box" class="overlay" hidden>
+    <div id="error-box" class="overlay" role="alert" hidden>
+      <span class="overlay-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </span>
       <p id="error-message"></p>
-      <button type="button" onclick="location.reload()">Reintentar</button>
+      <button class="btn btn--primary btn--block" type="button" onclick="location.reload()">Reintentar</button>
     </div>
   </body>
 </html>
