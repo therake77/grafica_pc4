@@ -612,15 +612,6 @@ async function start() {
       console.info('[ar] mock poster', next.id);
       return;
     }
-    if (event.key === 's' || event.key === 'S') {
-      act('greet');
-      return;
-    }
-    if (event.key === ' ' && document.activeElement?.tagName !== 'BUTTON') {
-      event.preventDefault();
-      act('jump');
-      return;
-    }
     const t = activeTransform();
     if (!t) return;
     if (event.key === 'ArrowLeft') {
@@ -1000,7 +991,7 @@ async function start() {
   };
 
   if (!isMock) {
-    captureBtn.hidden = false;
+    // Photo mode is not offered in the tour: its button stays hidden (set captureBtn.hidden = false to bring it back).
     captureBtn.addEventListener('click', enterCapture);
     returnCameraBtn.addEventListener('click', exitCapture);
     window.addEventListener('resize', () => {
